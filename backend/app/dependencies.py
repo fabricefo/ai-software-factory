@@ -7,19 +7,26 @@ from app.registries.workflow_registry import WorkflowRegistry
 from app.engine.executor import NodeExecutor
 from app.engine.compiler import WorkflowCompiler
 from app.engine.runner import RunManager
+from app.engine.artifact_manager import ArtifactManager
 
 # Paths relative to project root
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SKILLS_DIR = BASE_DIR / "catalogs" / "skills"
 AGENTS_DIR = BASE_DIR / "catalogs" / "agents"
 WORKFLOWS_DIR = BASE_DIR / "catalogs" / "workflows"
+ARTIFACTS_DIR = BASE_DIR / "artifacts"
 
 # Initialize singletons
 skill_registry = SkillRegistry(storage_dir=SKILLS_DIR)
 agent_registry = AgentRegistry(storage_dir=AGENTS_DIR)
 workflow_registry = WorkflowRegistry(storage_dir=WORKFLOWS_DIR)
+artifact_manager = ArtifactManager(storage_dir=str(ARTIFACTS_DIR))
 
-node_executor = NodeExecutor(agent_registry=agent_registry, skill_registry=skill_registry)
+node_executor = NodeExecutor(
+    agent_registry=agent_registry,
+    skill_registry=skill_registry,
+    artifact_manager=artifact_manager,
+)
 workflow_compiler = WorkflowCompiler(executor=node_executor)
 run_manager = RunManager(compiler=workflow_compiler)
 
@@ -38,3 +45,7 @@ def get_workflow_registry() -> WorkflowRegistry:
 
 def get_run_manager() -> RunManager:
     return run_manager
+
+
+def get_artifact_manager() -> ArtifactManager:
+    return artifact_manager

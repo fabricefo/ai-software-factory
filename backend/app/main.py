@@ -7,6 +7,7 @@ from app.api.agents import router as agents_router
 from app.api.skills import router as skills_router
 from app.api.workflows import router as workflows_router
 from app.api.runs import router as runs_router
+from app.api.artifacts import router as artifacts_router
 
 app = FastAPI(
     title="Agentic Software Factory Studio API",
@@ -28,6 +29,7 @@ app.include_router(workflows_router)
 app.include_router(agents_router)
 app.include_router(skills_router)
 app.include_router(runs_router)
+app.include_router(artifacts_router)
 
 
 @app.get("/health")

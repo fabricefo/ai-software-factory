@@ -280,3 +280,45 @@ async def test_run_sse_stream(client: AsyncClient):
                 events.append(line)
 
     assert len(events) >= 1
+
+
+@pytest.mark.asyncio
+async def test_run_artifacts_creation_and_retrieval(client: AsyncClient):
+    """Test that deliverables produced during a run are automatically persisted as artifacts and retrievable via API."""
+    import asyncio
+    create_res = await client.post(
+        "/api/runs",
+        json={"workflow_id": "wf-sdlc-reference"},
+    )
+    assert create_res.status_code == 201
+    run_id = create_res.json()["run_id"]
+
+    # Start run
+    start_res = await client.post(f"/api/runs/{run_id}/start")
+    assert start_res.status_code == 200
+
+    # Poll until nodes have executed and pause at approval gate
+    for _ in range(30):
+        await asyncio.sleep(0.1)
+        st_res = await client.get(f"/api/runs/{run_id}")
+        if st_res.json().get("status") in ("waiting_approval", "completed"):
+            break
+
+    # Check artifacts list
+    art_res = await client.get(f"/api/runs/{run_id}/artifacts")
+    assert art_res.status_code == 200
+    artifacts = art_res.json()
+    assert len(artifacts) >= 1
+
+    # Verify first artifact details
+    first_art = artifacts[0]
+    assert "id" in first_art
+    assert "artifact_type" in first_art
+    assert first_art["run_id"] == run_id
+
+    # Get artifact content
+    art_detail_res = await client.get(f"/api/runs/{run_id}/artifacts/{first_art['id']}")
+    assert art_detail_res.status_code == 200
+    detail = art_detail_res.json()
+    assert "content" in detail
+    assert detail["id"] == first_art["id"]

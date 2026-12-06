@@ -58,3 +58,6 @@ frontend/dist/
 
 # Hermes & Agent local runtime
 .hermes/
+
+# Runtime storage & artifacts
+artifacts/

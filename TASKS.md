@@ -22,12 +22,13 @@
 
 ## Phase 2 : Runtime & Exécution — *(En cours)*
 
-- [x] **T2.4** : Gestion native des validations humaines (`interrupt()` LangGraph, validation HITL, reprise via `Command(resume=...)`) (**Fait - livré dans T1.14**)
-- [x] **T2.5** : Endpoint SSE FastAPI (`/api/runs/{id}/stream`) et récepteur frontend pour streaming temps réel (**Fait - livré dans T1.14**)
-- [ ] **T2.1** : Connecteurs LLM réels (OpenAI, Anthropic, Mistral, Ollama/vLLM en local) avec fallback automatique
-- [ ] **T2.2** : `PromptComposer` & injection dynamique de contexte avec schémas de sortie typés (Structured Output Pydantic)
+- [x] **T2.1** : Connecteurs LLM réels (OpenAI, Anthropic, Mistral, Ollama/vLLM en local) avec fallback automatique et mock hermétique (**Fait le 2026-12-06**)
+- [x] **T2.2** : `PromptComposer` & injection dynamique de contexte avec schémas de sortie typés (Structured Outputs Pydantic : Specification, Architecture, TechPlan, CodeReview, QAReport) (**Fait le 2026-12-06**)
+- [x] **T2.4** : Gestion native des validations humaines (`interrupt()` LangGraph, validation HITL, reprise via `Command(resume=...)`) (**Fait le 2026-12-06**)
+- [x] **T2.5** : Endpoint SSE FastAPI (`/api/runs/{id}/stream`) et récepteur frontend pour streaming temps réel (**Fait le 2026-12-06**)
+- [x] **T2.6 (Backend)** : Artifact Manager (`/api/runs/{id}/artifacts`) pour persistance et consultation des livrables SDLC (**Fait le 2026-12-06**)
+- [ ] **T2.6 (Frontend)** : Visualiseur d'artefacts dans l'UI Studio (prévisualisation Markdown & JSON dans RunsView et RunModal)
 - [ ] **T2.3** : Persistance asynchrone avec PostgreSQL / pgvector et time-travel debugging
-- [ ] **T2.6** : Artifact Manager pour stockage et consultation des livrables (specs, plans, diffs, rapports)
 
 ---
 

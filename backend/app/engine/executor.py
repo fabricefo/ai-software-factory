@@ -2,20 +2,74 @@
 
 import json
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Type
+from pydantic import BaseModel
 from app.schemas.agent import AgentDefinition
 from app.schemas.workflow import NodeDefinition
 from app.schemas.common import LLMProvider
+from app.schemas.sdlc_outputs import (
+    SpecificationOutput,
+    ArchitectureOutput,
+    TechPlanOutput,
+    CodeReviewOutput,
+    QAReportOutput,
+    GenericAgentOutput,
+)
+from app.schemas.artifact import ArtifactType
 from app.engine.prompt_composer import PromptComposer
+from app.engine.llm_connectors import LLMConnectorManager
 from app.registries.agent_registry import AgentRegistry
 from app.registries.skill_registry import SkillRegistry
 
 
 class NodeExecutor:
-    def __init__(self, agent_registry: AgentRegistry, skill_registry: SkillRegistry):
+    def __init__(
+        self,
+        agent_registry: AgentRegistry,
+        skill_registry: SkillRegistry,
+        artifact_manager: Optional[Any] = None,
+    ):
         self.agent_registry = agent_registry
         self.skill_registry = skill_registry
+        self.artifact_manager = artifact_manager
         self.prompt_composer = PromptComposer(skill_registry)
+        self.llm_connector = LLMConnectorManager()
+
+    def _resolve_output_schema(self, role: str) -> Type[BaseModel]:
+        """Map role to expected structured Pydantic schema."""
+        role_lower = role.lower()
+        if "product owner" in role_lower or role_lower == "po":
+            return SpecificationOutput
+        elif "architect" in role_lower:
+            return ArchitectureOutput
+        elif "tech lead" in role_lower or "lead dev" in role_lower:
+            return TechPlanOutput
+        elif "review" in role_lower:
+            return CodeReviewOutput
+        elif "qa" in role_lower or "test" in role_lower:
+            return QAReportOutput
+        return GenericAgentOutput
+
+    def _resolve_artifact_type(self, role: str) -> ArtifactType:
+        """Map agent role to artifact type."""
+        role_lower = role.lower()
+        if "product owner" in role_lower or role_lower == "po":
+            return ArtifactType.SPECIFICATION
+        elif "architect" in role_lower:
+            return ArtifactType.ARCHITECTURE
+        elif "tech lead" in role_lower or "lead dev" in role_lower:
+            return ArtifactType.TECH_PLAN
+        elif "developer" in role_lower:
+            return ArtifactType.CODE_DIFF
+        elif "review" in role_lower:
+            return ArtifactType.TEST_REPORT
+        elif "qa" in role_lower or "test" in role_lower:
+            return ArtifactType.TEST_REPORT
+        elif "security" in role_lower:
+            return ArtifactType.SECURITY_REPORT
+        elif "devops" in role_lower or "sre" in role_lower:
+            return ArtifactType.DEPLOYMENT_MANIFEST
+        return ArtifactType.GENERIC
 
     async def execute_agent_node(
         self, node: NodeDefinition, state: Dict[str, Any]
@@ -50,6 +104,21 @@ class NodeExecutor:
         # 4. Integrate deliverable into shared state based on role
         updates = self._map_output_to_state(agent.role, output_data, state, node)
         
+        # 4b. Persist deliverable to ArtifactManager if available
+        run_id = state.get("run_id")
+        if self.artifact_manager and run_id:
+            art_type = self._resolve_artifact_type(agent.role)
+            try:
+                self.artifact_manager.create_artifact(
+                    run_id=run_id,
+                    node_id=node.id,
+                    name=f"{node.id}_{art_type.value}.json",
+                    artifact_type=art_type,
+                    content=output_data,
+                )
+            except Exception as e:
+                print(f"[NodeExecutor] Warning: failed to persist artifact for node {node.id}: {e}")
+
         # 5. Record logs and telemetry
         current_logs = list(state.get("logs", []))
         current_logs.append(
@@ -73,57 +142,23 @@ class NodeExecutor:
         user_prompt: str,
         node: NodeDefinition,
     ) -> tuple[Dict[str, Any], int]:
-        """Call real LLM API if key is set; otherwise return structured SDLC deliverable."""
-        provider = agent.llm_config.provider
-        temp = node.config_overrides.temperature or agent.llm_config.temperature
+        """Call real LLM API via multi-provider connector with fallback; otherwise return structured SDLC deliverable."""
+        output_schema = self._resolve_output_schema(agent.role)
 
-        # Check for active API keys
-        has_openai = bool(os.getenv("OPENAI_API_KEY"))
-        has_anthropic = bool(os.getenv("ANTHROPIC_API_KEY"))
+        # Clone config to apply node overrides if present
+        cfg = agent.llm_config.model_copy()
+        if node.config_overrides.temperature is not None:
+            cfg.temperature = node.config_overrides.temperature
 
-        if provider == LLMProvider.OPENAI and has_openai:
-            try:
-                from langchain_openai import ChatOpenAI
-                from langchain_core.messages import SystemMessage, HumanMessage
-                
-                llm = ChatOpenAI(
-                    model=agent.llm_config.model,
-                    temperature=temp,
-                    max_tokens=agent.llm_config.max_tokens,
-                )
-                response = await llm.ainvoke([
-                    SystemMessage(content=system_prompt),
-                    HumanMessage(content=user_prompt)
-                ])
-                tokens = response.response_metadata.get("token_usage", {}).get("total_tokens", 350)
-                try:
-                    return json.loads(response.content), tokens
-                except Exception:
-                    return {"raw_output": response.content, "status": "completed"}, tokens
-            except Exception as e:
-                print(f"[Executor] LLM invocation failed, using fallback deliverable: {e}")
+        output_data, tokens, provider_used = await self.llm_connector.invoke_with_fallback(
+            config=cfg,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            output_schema=output_schema,
+        )
 
-        elif provider == LLMProvider.ANTHROPIC and has_anthropic:
-            try:
-                from langchain_anthropic import ChatAnthropic
-                from langchain_core.messages import SystemMessage, HumanMessage
-                
-                llm = ChatAnthropic(
-                    model=agent.llm_config.model,
-                    temperature=temp,
-                    max_tokens=agent.llm_config.max_tokens,
-                )
-                response = await llm.ainvoke([
-                    SystemMessage(content=system_prompt),
-                    HumanMessage(content=user_prompt)
-                ])
-                tokens = response.usage_metadata.get("total_tokens", 350)
-                try:
-                    return json.loads(response.content), tokens
-                except Exception:
-                    return {"raw_output": response.content, "status": "completed"}, tokens
-            except Exception as e:
-                print(f"[Executor] Anthropic LLM failed, using fallback deliverable: {e}")
+        if output_data and provider_used != "mock":
+            return output_data, tokens
 
         # Deterministic, rich structured mock for SDLC deliverables
         return self._generate_sdlc_mock_output(agent.role, node.id), 250
