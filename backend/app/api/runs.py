@@ -93,3 +93,15 @@ async def submit_approval(
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.post("/{run_id}/cancel", response_model=RunState)
+async def cancel_run(
+    run_id: str,
+    runner: RunManager = Depends(get_run_manager),
+) -> RunState:
+    try:
+        return await runner.cancel_run(run_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+

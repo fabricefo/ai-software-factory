@@ -130,6 +130,10 @@ class RunManager:
         try:
             # Stream execution chunks from LangGraph
             async for chunk in compiled_graph.astream(initial_state, config=config):
+                if "__interrupt__" in chunk:
+                    await self._handle_interrupt(run_id, run_state, chunk["__interrupt__"])
+                    return
+
                 # chunk is dict of {node_name: node_output}
                 for node_name, output in chunk.items():
                     run_state.current_node_id = node_name
@@ -164,30 +168,7 @@ class RunManager:
             from langgraph.errors import GraphInterrupt
             if isinstance(e, GraphInterrupt):
                 interrupt_val: Any = e.args[0] if e.args else {}
-                if isinstance(interrupt_val, list) and interrupt_val:
-                    first_item = interrupt_val[0]
-                    interrupt_val = getattr(first_item, "value", first_item)
-                
-                if not isinstance(interrupt_val, dict):
-                    interrupt_val = {}
-                
-                run_state.status = RunStatus.WAITING_APPROVAL
-                node_id = str(interrupt_val.get("node_id", run_state.current_node_id or "human_approval"))
-                prompt_msg = str(interrupt_val.get("message", "Human approval required."))
-                ctx = interrupt_val.get("context", {}) if isinstance(interrupt_val.get("context"), dict) else {}
-                
-                req = HumanApprovalRequest(
-                    node_id=node_id,
-                    prompt_message=prompt_msg,
-                    context=ctx,
-                )
-                run_state.pending_approval = req
-                
-                await self._emit_event(
-                    run_id,
-                    "approval_required",
-                    {"node_id": node_id, "message": prompt_msg, "context": req.context},
-                )
+                await self._handle_interrupt(run_id, run_state, interrupt_val)
                 return
 
             print(f"[RunManager] Execution error in run {run_id}: {e}")
@@ -197,6 +178,41 @@ class RunManager:
             await self._emit_event(
                 run_id, "run_status", {"status": RunStatus.FAILED.value, "error": str(e)}
             )
+
+    async def _handle_interrupt(
+        self, run_id: str, run_state: RunState, interrupt_payload: Any
+    ) -> None:
+        """Helper to process LangGraph interrupt data and transition run state."""
+        if isinstance(interrupt_payload, (list, tuple)) and interrupt_payload:
+            first_item = interrupt_payload[0]
+            interrupt_val = getattr(first_item, "value", first_item)
+        else:
+            interrupt_val = getattr(interrupt_payload, "value", interrupt_payload)
+
+        if not isinstance(interrupt_val, dict):
+            interrupt_val = {}
+
+        run_state.status = RunStatus.WAITING_APPROVAL
+        node_id = str(interrupt_val.get("node_id", run_state.current_node_id or "human_approval"))
+        prompt_msg = str(interrupt_val.get("message", "Human approval required."))
+        ctx = interrupt_val.get("context", {}) if isinstance(interrupt_val.get("context"), dict) else {}
+
+        req = HumanApprovalRequest(
+            node_id=node_id,
+            prompt_message=prompt_msg,
+            context=ctx,
+        )
+        run_state.pending_approval = req
+
+        if node_id in run_state.node_records:
+            rec = run_state.node_records[node_id]
+            rec.status = NodeExecutionStatus.WAITING_APPROVAL
+
+        await self._emit_event(
+            run_id,
+            "approval_required",
+            {"node_id": node_id, "message": prompt_msg, "context": req.context},
+        )
 
     async def submit_human_approval(
         self, run_id: str, decision: str, feedback: str = ""
@@ -228,6 +244,10 @@ class RunManager:
         async def resume_loop():
             try:
                 async for chunk in compiled_graph.astream(resume_cmd, config=config):
+                    if "__interrupt__" in chunk:
+                        await self._handle_interrupt(run_id, run_state, chunk["__interrupt__"])
+                        return
+
                     for node_name, output in chunk.items():
                         run_state.current_node_id = node_name
                         if node_name in run_state.node_records:
@@ -247,11 +267,29 @@ class RunManager:
                 run_state.completed_at = datetime.now(timezone.utc).isoformat()
                 await self._emit_event(run_id, "run_status", {"status": RunStatus.COMPLETED.value})
             except Exception as e:
+                from langgraph.errors import GraphInterrupt
+                if isinstance(e, GraphInterrupt):
+                    interrupt_val: Any = e.args[0] if e.args else {}
+                    await self._handle_interrupt(run_id, run_state, interrupt_val)
+                    return
+
                 run_state.status = RunStatus.FAILED
                 run_state.error = str(e)
                 await self._emit_event(run_id, "run_status", {"status": RunStatus.FAILED.value, "error": str(e)})
 
         asyncio.create_task(resume_loop())
+        return run_state
+
+    async def cancel_run(self, run_id: str) -> RunState:
+        """Cancel an in-flight or waiting run."""
+        run_state = self.get_run(run_id)
+        if not run_state:
+            raise ValueError(f"Run {run_id} not found")
+        if run_state.status in (RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED):
+            return run_state
+        run_state.status = RunStatus.CANCELLED
+        run_state.completed_at = datetime.now(timezone.utc).isoformat()
+        await self._emit_event(run_id, "run_status", {"status": RunStatus.CANCELLED.value})
         return run_state
 
     async def _emit_event(self, run_id: str, event_type: str, data: Dict[str, Any]) -> None:
@@ -279,13 +317,31 @@ class RunManager:
                 },
             )
             yield f"data: {init_evt.model_dump_json()}\n\n"
+            if run_state.status in (
+                RunStatus.COMPLETED,
+                RunStatus.FAILED,
+                RunStatus.CANCELLED,
+            ) and q.empty():
+                return
 
         while True:
-            evt: RunEvent = await q.get()
-            yield f"data: {evt.model_dump_json()}\n\n"
-            if evt.event_type == "run_status" and evt.data.get("status") in (
-                RunStatus.COMPLETED.value,
-                RunStatus.FAILED.value,
-                RunStatus.CANCELLED.value,
-            ):
+            try:
+                evt: RunEvent = await asyncio.wait_for(q.get(), timeout=0.5)
+                yield f"data: {evt.model_dump_json()}\n\n"
+                if evt.event_type == "run_status" and evt.data.get("status") in (
+                    RunStatus.COMPLETED.value,
+                    RunStatus.FAILED.value,
+                    RunStatus.CANCELLED.value,
+                ):
+                    break
+            except asyncio.TimeoutError:
+                run_state = self.get_run(run_id)
+                if run_state and run_state.status in (
+                    RunStatus.COMPLETED,
+                    RunStatus.FAILED,
+                    RunStatus.CANCELLED,
+                ) and q.empty():
+                    break
+                continue
+            except asyncio.CancelledError:
                 break
