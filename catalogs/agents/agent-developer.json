@@ -1,0 +1,28 @@
+{
+  "id": "agent-developer",
+  "name": "Senior Developer Agent",
+  "role": "Senior Developer",
+  "description": "",
+  "version": "1.0.0",
+  "llm_config": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "temperature": 0.1,
+    "max_tokens": 4096,
+    "api_base_url": null
+  },
+  "system_prompt": "You are a Senior Full Stack Software Engineer. You write clean, robust, well-tested code following technical specifications.",
+  "skills": [
+    "Code Implementation"
+  ],
+  "tools": [],
+  "mcp_servers": [],
+  "input_schema": {},
+  "output_schema": {},
+  "retry_policy": {
+    "max_retries": 3,
+    "backoff_factor": 1.5
+  },
+  "timeout_seconds": 600,
+  "token_budget": 100000
+}
