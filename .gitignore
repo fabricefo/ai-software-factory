@@ -52,5 +52,9 @@ htmlcov/
 .env.*
 !.env.example
 
+# Node / Frontend
+node_modules/
+frontend/dist/
+
 # Hermes & Agent local runtime
 .hermes/

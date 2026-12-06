@@ -1,0 +1,170 @@
+import type {
+  WorkflowDefinition,
+  AgentDefinition,
+  SkillDefinition,
+  RunState,
+} from '../types'
+
+const BASE_URL = '/api'
+
+export const api = {
+  // Workflows
+  async listWorkflows(): Promise<WorkflowDefinition[]> {
+    const res = await fetch(`${BASE_URL}/workflows`)
+    if (!res.ok) throw new Error('Failed to fetch workflows')
+    return res.json()
+  },
+
+  async getWorkflow(id: string): Promise<WorkflowDefinition> {
+    const res = await fetch(`${BASE_URL}/workflows/${encodeURIComponent(id)}`)
+    if (!res.ok) throw new Error(`Failed to fetch workflow ${id}`)
+    return res.json()
+  },
+
+  async saveWorkflow(wf: WorkflowDefinition): Promise<WorkflowDefinition> {
+    const res = await fetch(`${BASE_URL}/workflows`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(wf),
+    })
+    if (!res.ok) throw new Error('Failed to save workflow')
+    return res.json()
+  },
+
+  async deleteWorkflow(id: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/workflows/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (!res.ok) throw new Error('Failed to delete workflow')
+  },
+
+  async exportWorkflow(id: string, format: 'json' | 'yaml' = 'json'): Promise<string> {
+    const res = await fetch(`${BASE_URL}/workflows/${encodeURIComponent(id)}/export/${format}`)
+    if (!res.ok) throw new Error('Failed to export workflow')
+    return res.text()
+  },
+
+  async importWorkflow(format: 'json' | 'yaml', content: string): Promise<WorkflowDefinition> {
+    const res = await fetch(`${BASE_URL}/workflows/import/${format}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: content,
+    })
+    if (!res.ok) throw new Error('Failed to import workflow')
+    return res.json()
+  },
+
+  // Agents
+  async listAgents(): Promise<AgentDefinition[]> {
+    const res = await fetch(`${BASE_URL}/agents`)
+    if (!res.ok) throw new Error('Failed to fetch agents')
+    return res.json()
+  },
+
+  async getAgent(id: string): Promise<AgentDefinition> {
+    const res = await fetch(`${BASE_URL}/agents/${encodeURIComponent(id)}`)
+    if (!res.ok) throw new Error(`Failed to fetch agent ${id}`)
+    return res.json()
+  },
+
+  async saveAgent(agent: AgentDefinition): Promise<AgentDefinition> {
+    const res = await fetch(`${BASE_URL}/agents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(agent),
+    })
+    if (!res.ok) throw new Error('Failed to save agent')
+    return res.json()
+  },
+
+  async deleteAgent(id: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/agents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (!res.ok) throw new Error('Failed to delete agent')
+  },
+
+  // Skills
+  async listSkills(): Promise<SkillDefinition[]> {
+    const res = await fetch(`${BASE_URL}/skills`)
+    if (!res.ok) throw new Error('Failed to fetch skills')
+    return res.json()
+  },
+
+  async getSkill(name: string): Promise<SkillDefinition> {
+    const res = await fetch(`${BASE_URL}/skills/${encodeURIComponent(name)}`)
+    if (!res.ok) throw new Error(`Failed to fetch skill ${name}`)
+    return res.json()
+  },
+
+  async getRawSkill(name: string): Promise<string> {
+    const res = await fetch(`${BASE_URL}/skills/${encodeURIComponent(name)}/raw`)
+    if (!res.ok) throw new Error(`Failed to fetch raw skill ${name}`)
+    return res.text()
+  },
+
+  async saveSkill(skill: SkillDefinition): Promise<SkillDefinition> {
+    const res = await fetch(`${BASE_URL}/skills`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(skill),
+    })
+    if (!res.ok) throw new Error('Failed to save skill')
+    return res.json()
+  },
+
+  async deleteSkill(name: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/skills/${encodeURIComponent(name)}`, {
+      method: 'DELETE',
+    })
+    if (!res.ok) throw new Error('Failed to delete skill')
+  },
+
+  // Runs
+  async listRuns(): Promise<RunState[]> {
+    const res = await fetch(`${BASE_URL}/runs`)
+    if (!res.ok) throw new Error('Failed to fetch runs')
+    return res.json()
+  },
+
+  async getRun(id: string): Promise<RunState> {
+    const res = await fetch(`${BASE_URL}/runs/${encodeURIComponent(id)}`)
+    if (!res.ok) throw new Error(`Failed to fetch run ${id}`)
+    return res.json()
+  },
+
+  async createRun(workflowId: string, initialVariables: Record<string, any> = {}): Promise<RunState> {
+    const res = await fetch(`${BASE_URL}/runs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workflow_id: workflowId, initial_variables: initialVariables }),
+    })
+    if (!res.ok) throw new Error('Failed to create run')
+    return res.json()
+  },
+
+  async startRun(runId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/runs/${encodeURIComponent(runId)}/start`, {
+      method: 'POST',
+    })
+    if (!res.ok) throw new Error('Failed to start run')
+  },
+
+  async cancelRun(runId: string): Promise<RunState> {
+    const res = await fetch(`${BASE_URL}/runs/${encodeURIComponent(runId)}/cancel`, {
+      method: 'POST',
+    })
+    if (!res.ok) throw new Error('Failed to cancel run')
+    return res.json()
+  },
+
+  async approveRun(runId: string, decision: 'approved' | 'rejected', feedback = ''): Promise<RunState> {
+    const res = await fetch(`${BASE_URL}/runs/${encodeURIComponent(runId)}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, feedback }),
+    })
+    if (!res.ok) throw new Error('Failed to submit approval')
+    return res.json()
+  },
+}
