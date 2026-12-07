@@ -60,6 +60,19 @@ class QAReportOutput(BaseModel):
     defects_found: List[str] = Field(default_factory=list)
 
 
+class TDDCodeDeliveryOutput(BaseModel):
+    feature_name: str = Field(description="Name of the feature being implemented")
+    test_framework: str = Field(default="pytest", description="Test framework used (pytest, vitest, etc.)")
+    test_file_path: str = Field(description="Relative path of the new test file")
+    test_code: str = Field(description="Full runnable test code covering acceptance criteria")
+    source_patches: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="List of targeted patch operations (file_path, action, old_string, new_string, content)"
+    )
+    explanation: str = Field(default="", description="Technical rationale and architecture decisions")
+    status: str = Field(default="implemented_with_tests")
+
+
 class GenericAgentOutput(BaseModel):
     deliverable_type: str = Field(default="generic")
     data: Dict[str, Any] = Field(default_factory=dict)

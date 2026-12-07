@@ -16,6 +16,11 @@ import type {
   GitPushRequest,
   GitPullRequestCreate,
   GitPullRequestResult,
+  CodePatchPlan,
+  PatchExecutionResult,
+  RollbackRequest,
+  RollbackResult,
+  TDDCodeDeliveryOutput,
 } from '../types'
 
 const BASE_URL = '/api'
@@ -294,6 +299,53 @@ export const api = {
       body: JSON.stringify(request),
     })
     if (!res.ok) throw new Error('Failed to create Pull Request')
+    return res.json()
+  },
+
+  // TDD & Patch Engine
+  async validatePatchPlan(plan: CodePatchPlan): Promise<PatchExecutionResult> {
+    const res = await fetch(`${BASE_URL}/tdd/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(plan),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail?.message || 'Patch validation failed')
+    }
+    return res.json()
+  },
+
+  async applyPatchPlan(plan: CodePatchPlan): Promise<PatchExecutionResult> {
+    const res = await fetch(`${BASE_URL}/tdd/apply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(plan),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail?.message || 'Failed to apply patch plan')
+    }
+    return res.json()
+  },
+
+  async rollbackPatch(request: RollbackRequest): Promise<RollbackResult> {
+    const res = await fetch(`${BASE_URL}/tdd/rollback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to rollback patches')
+    return res.json()
+  },
+
+  async planFromTDDDelivery(delivery: TDDCodeDeliveryOutput, baseDir = '.', dryRun = false): Promise<CodePatchPlan> {
+    const res = await fetch(`${BASE_URL}/tdd/from-delivery?base_dir=${encodeURIComponent(baseDir)}&dry_run=${dryRun}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(delivery),
+    })
+    if (!res.ok) throw new Error('Failed to convert TDD delivery to patch plan')
     return res.json()
   },
 }

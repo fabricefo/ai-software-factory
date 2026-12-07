@@ -256,3 +256,72 @@ export interface GitPullRequestResult {
   mock: boolean
   details?: Record<string, any>
 }
+
+export type PatchAction = 'create' | 'patch' | 'delete'
+
+export interface CodePatchOperation {
+  file_path: string
+  action: PatchAction
+  old_string?: string | null
+  new_string?: string | null
+  content?: string | null
+}
+
+export interface CodePatchPlan {
+  title: string
+  description?: string | null
+  base_dir?: string
+  operations: CodePatchOperation[]
+  dry_run?: boolean
+  validate_syntax?: boolean
+}
+
+export interface OperationResult {
+  file_path: string
+  action: PatchAction
+  success: boolean
+  diff?: string | null
+  original_backup?: string | null
+  error?: string | null
+}
+
+export interface PatchExecutionResult {
+  plan_title: string
+  success: boolean
+  dry_run: boolean
+  applied_count: number
+  total_count: number
+  operations: OperationResult[]
+  syntax_valid: boolean
+  syntax_errors: string[]
+  message: string
+}
+
+export interface RollbackRequest {
+  base_dir?: string
+  backups: Record<string, string | null>
+}
+
+export interface RollbackResult {
+  success: boolean
+  restored_files: string[]
+  deleted_files: string[]
+  errors: string[]
+}
+
+export interface TDDCodeDeliveryOutput {
+  feature_name: string
+  test_framework: string
+  test_file_path: string
+  test_code: string
+  source_patches: Array<{
+    file_path: string
+    action: string
+    old_string?: string
+    new_string?: string
+    content?: string
+  }>
+  explanation: string
+  status: string
+}
+

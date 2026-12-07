@@ -60,7 +60,8 @@ frontend/dist/
 .hermes/
 
 # Runtime storage & artifacts
-artifacts/
+/artifacts/
+backend/artifacts/
 .storage/
 *.sqlite
 *.db

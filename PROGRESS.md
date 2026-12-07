@@ -42,11 +42,16 @@
   - Gestion unifiée de l'ouverture de Pull Requests sécurisées avec détection automatique de la CLI GitHub (`gh pr create`), repli vers l'API REST GitHub (`httpx`), support GitLab REST et mode simulation offline transparent.
   - Endpoints REST FastAPI `/api/git/status`, `/api/git/clone`, `/api/git/branch`, `/api/git/commit`, `/api/git/push`, `/api/git/pr`.
   - Composant UI Studio `GitDeliveryPanel` intégré directement dans `RunsView` : visualisation de l'état du dépôt (branche, clean, commits), création de branche de livraison, commit automatique des livrables et ouverture de PRs en un clic.
-- [x] **Tests automatisés** : 28/28 tests unitaires et d'intégration backend passants (`pytest -v`), build Vite frontend validé.
+- [x] **T3.3 Moteur de Génération de Code TDD & Application de Patches Sécurisés** :
+  - Cycle TDD strict piloté par schéma `TDDCodeDeliveryOutput` (tests unitaires préalables et patches de code ciblés).
+  - Moteur `PatchEngine` : confinement strict des chemins (anti path-traversal), stratégie de search-and-replace contextuelle (détection d'ambiguïté), validation syntaxique AST préalable (Python `ast.parse`, JSON `json.loads`), calcul de diffs unifiés et snapshots de rollback.
+  - Garantie transactionnelle : exécution atomique de lot (zéro écriture sur disque en cas d'échec ou d'erreur de syntaxe).
+  - API REST FastAPI sous `/api/tdd/*` (`/validate` dry-run, `/apply`, `/rollback`, `/prompt-template`, `/from-delivery`).
+  - Interface Studio : composant `DiffViewer` (coloration syntaxique de diff, contrôles dry-run AST, application directe et rollback) et intégration dans `ArtifactViewerModal`.
+- [x] **Tests automatisés** : 36/36 tests unitaires et d'intégration backend passants (`pytest -v`), build Vite frontend validé.
 
 ---
 
 ## Feuille de Route pour la Reprise (Next Steps)
-1. **Phase 3 - T3.3 Moteur de génération de code TDD & application de patches sécurisés** : Génération de tests unitaires avant le code fonctionnel, analyse statique et application atomique de patches.
-2. **Phase 3 - T3.4 Exécution de tests dans une Sandbox Docker isolée** (Pytest, npm test) avec capture des résultats.
-3. **Phase 3 - T3.5 Connecteurs CI/CD** (GitHub Actions, Jenkins, SonarQube).
+1. **Phase 3 - T3.4 Exécution de tests dans une Sandbox Docker isolée** (Pytest, npm test) avec capture des résultats, temps limite, et quotas mémoire.
+2. **Phase 3 - T3.5 Connecteurs CI/CD** (GitHub Actions, Jenkins, SonarQube).
