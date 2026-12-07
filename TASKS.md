@@ -34,7 +34,7 @@
 
 ## Phase 3 : Intégrations & Tooling
 
-- [ ] **T3.1** : Intégration du protocole Model Context Protocol (MCP) pour la découverte et l'exécution d'outils
+- [x] **T3.1** : Intégration du protocole Model Context Protocol (MCP) pour la découverte et l'exécution d'outils (client stdio/sse, serveur stdio SDLC `sdlc-tools`, injection de prompt automatique, API REST `/api/mcp/*`, onglet frontend dédié `McpView` avec testeur interactif et sélection des outils MCP dans le NodeInspector) (**Fait le 2026-12-07**)
 - [ ] **T3.2** : Connecteurs Git (GitHub API / gh CLI, GitLab) pour clonage, création de branches et ouverture de PRs
 - [ ] **T3.3** : Moteur de génération de code TDD et application de patches sécurisés
 - [ ] **T3.4** : Exécution de tests dans une Sandbox Docker isolée (Pytest, npm test) avec capture des résultats

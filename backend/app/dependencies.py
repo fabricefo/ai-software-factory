@@ -10,6 +10,7 @@ from app.engine.compiler import WorkflowCompiler
 from app.engine.runner import RunManager
 from app.engine.artifact_manager import ArtifactManager
 from app.engine.checkpointer import CheckpointerProvider
+from app.engine.mcp.manager import MCPClientManager
 
 # Paths relative to project root (or configured via FACTORY_BASE_DIR / FACTORY_SKILLS_DIR)
 _env_base = os.getenv("FACTORY_BASE_DIR")
@@ -27,6 +28,7 @@ SKILLS_DIR = Path(_env_skills).resolve() if _env_skills else (BASE_DIR / "catalo
 AGENTS_DIR = BASE_DIR / "catalogs" / "agents"
 WORKFLOWS_DIR = BASE_DIR / "catalogs" / "workflows"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
+MCP_CONFIG_FILE = BASE_DIR / "catalogs" / "mcp_servers.json"
 
 # Initialize singletons
 checkpointer_provider = CheckpointerProvider()
@@ -34,11 +36,13 @@ skill_registry = SkillRegistry(storage_dir=SKILLS_DIR)
 agent_registry = AgentRegistry(storage_dir=AGENTS_DIR)
 workflow_registry = WorkflowRegistry(storage_dir=WORKFLOWS_DIR)
 artifact_manager = ArtifactManager(storage_dir=str(ARTIFACTS_DIR))
+mcp_manager = MCPClientManager(config_file=MCP_CONFIG_FILE)
 
 node_executor = NodeExecutor(
     agent_registry=agent_registry,
     skill_registry=skill_registry,
     artifact_manager=artifact_manager,
+    mcp_manager=mcp_manager,
 )
 workflow_compiler = WorkflowCompiler(executor=node_executor)
 run_manager = RunManager(compiler=workflow_compiler, checkpointer_provider=checkpointer_provider)
@@ -67,3 +71,8 @@ def get_run_manager() -> RunManager:
 
 def get_artifact_manager() -> ArtifactManager:
     return artifact_manager
+
+
+def get_mcp_manager() -> MCPClientManager:
+    return mcp_manager
+

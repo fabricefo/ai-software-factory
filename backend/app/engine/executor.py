@@ -28,10 +28,12 @@ class NodeExecutor:
         agent_registry: AgentRegistry,
         skill_registry: SkillRegistry,
         artifact_manager: Optional[Any] = None,
+        mcp_manager: Optional[Any] = None,
     ):
         self.agent_registry = agent_registry
         self.skill_registry = skill_registry
         self.artifact_manager = artifact_manager
+        self.mcp_manager = mcp_manager
         self.prompt_composer = PromptComposer(skill_registry)
         self.llm_connector = LLMConnectorManager()
 
@@ -89,8 +91,14 @@ class NodeExecutor:
 
         # 2. Compose System & User Prompts
         suffix = node.config_overrides.custom_prompt_suffix or ""
+        available_mcp_tools = []
+        if self.mcp_manager:
+            available_mcp_tools = self.mcp_manager.get_tools_for_agent(
+                agent.mcp_servers, agent.tools
+            )
+
         system_prompt = self.prompt_composer.compose_system_prompt(
-            agent, effective_skills, suffix
+            agent, effective_skills, suffix, tools=available_mcp_tools
         )
         user_prompt = self.prompt_composer.format_user_prompt(
             node.id, state, node.input_mapping

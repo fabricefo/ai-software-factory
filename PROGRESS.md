@@ -29,7 +29,19 @@
 
 ---
 
+### Phase 3 : Intégrations & Tooling - En cours
+- [x] **T3.1 Model Context Protocol (MCP)** : 
+  - Moteur backend client unifié `MCPClientManager` supportant les transports `stdio` et `sse`.
+  - Serveur MCP stdio local embarqué `sdlc-tools` (`app.engine.mcp.sdlc_server`) fournissant les outils `format_spec_markdown`, `lint_git_commit` et `compute_complexity_score`.
+  - Découverte automatique des outils au démarrage FastAPI (`lifespan`) et persistance des configurations dans `catalogs/mcp_servers.json`.
+  - Injection dynamique du bloc contextuel d'outils MCP dans le prompt système des agents via `PromptComposer` et `NodeExecutor`.
+  - API REST `/api/mcp/servers`, `/api/mcp/tools`, `/api/mcp/call`.
+  - Interface Studio complète : onglet de navigation dédié `McpView` (supervision des serveurs, formulaire d'ajout, exploration du catalogue des outils avec schémas JSON, runner de test interactif avec payload modifiable et inspection du résultat JSON) et sélection des outils MCP dans l'inspecteur d'agent `NodeInspector`.
+- [x] **Tests automatisés** : 23/23 tests unitaires et d'intégration backend passants (`pytest -v`), build Vite frontend validé.
+
+---
+
 ## Feuille de Route pour la Reprise (Next Steps)
-1. **Phase 3 - T3.1 Protocole MCP (Model Context Protocol)** : Intégration du client MCP pour la découverte dynamique d'outils et de contextes.
-2. **Phase 3 - T3.2 Connecteurs Git & GitHub** : Intégration des APIs Git/GitHub pour le versioning automatique de code, création de branches et PRs.
-3. **Phase 3 - T3.3 Génération de code & Sandbox Docker** : Exécution isolée des tests de code généré en sandbox conteneurisée.
+1. **Phase 3 - T3.2 Connecteurs Git & GitHub** : Intégration des APIs Git/GitHub pour le versioning automatique de code, création de branches et ouverture de PRs.
+2. **Phase 3 - T3.3 Moteur de génération de code TDD & application de patches sécurisés**.
+3. **Phase 3 - T3.4 Exécution de tests dans une Sandbox Docker isolée** (Pytest, npm test) avec capture des résultats.

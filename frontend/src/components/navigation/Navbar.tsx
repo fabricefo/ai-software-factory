@@ -6,6 +6,7 @@ import {
   Activity,
   Layers,
   CircleDot,
+  Server,
 } from 'lucide-react'
 import { useFactoryStore } from '../../store/useFactoryStore'
 import type { ViewMode } from '../../store/useFactoryStore'
@@ -31,6 +32,11 @@ export const Navbar: React.FC = () => {
       id: 'skills',
       label: 'Skills Hermes',
       icon: <Sparkles className="h-4 w-4" />,
+    },
+    {
+      id: 'mcp',
+      label: 'MCP & Outils',
+      icon: <Server className="h-4 w-4" />,
     },
     {
       id: 'runs',

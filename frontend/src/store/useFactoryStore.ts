@@ -26,10 +26,15 @@ import type {
   Position,
   ArtifactMetadata,
   Artifact,
+  MCPServerConfig,
+  MCPServerInfo,
+  MCPToolDefinition,
+  MCPToolCallRequest,
+  MCPToolCallResult,
 } from '../types'
 import { api } from '../services/api'
 
-export type ViewMode = 'studio' | 'agents' | 'skills' | 'runs'
+export type ViewMode = 'studio' | 'agents' | 'skills' | 'runs' | 'mcp'
 
 interface FactoryState {
   // Navigation
@@ -86,6 +91,17 @@ interface FactoryState {
   loadRunArtifacts: (runId: string) => Promise<ArtifactMetadata[]>
   selectArtifact: (runId: string, artifactId: string) => Promise<void>
   clearSelectedArtifact: () => void
+
+  // Model Context Protocol (MCP)
+  mcpServers: MCPServerInfo[]
+  mcpTools: MCPToolDefinition[]
+  isLoadingMcp: boolean
+  loadMcpServers: () => Promise<void>
+  registerMcpServer: (config: MCPServerConfig) => Promise<void>
+  deleteMcpServer: (serverId: string) => Promise<void>
+  discoverMcpTools: (serverId: string) => Promise<void>
+  loadMcpTools: (serverId?: string) => Promise<void>
+  callMcpTool: (request: MCPToolCallRequest) => Promise<MCPToolCallResult>
 }
 
 let eventSourceInstance: EventSource | null = null
@@ -104,6 +120,10 @@ export const useFactoryStore = create<FactoryState>((set, get) => ({
 
   agents: [],
   skills: [],
+
+  mcpServers: [],
+  mcpTools: [],
+  isLoadingMcp: false,
 
   runs: [],
   activeRun: null,
@@ -575,5 +595,85 @@ export const useFactoryStore = create<FactoryState>((set, get) => ({
 
   clearSelectedArtifact: () => {
     set({ selectedArtifact: null })
+  },
+
+  // Model Context Protocol (MCP) actions
+  loadMcpServers: async () => {
+    set({ isLoadingMcp: true })
+    try {
+      const servers = await api.listMCPServers()
+      set({ mcpServers: servers, isLoadingMcp: false })
+    } catch (err) {
+      console.error('Failed to load MCP servers:', err)
+      set({ isLoadingMcp: false })
+    }
+  },
+
+  registerMcpServer: async (config: MCPServerConfig) => {
+    set({ isLoadingMcp: true })
+    try {
+      await api.registerMCPServer(config)
+      const servers = await api.listMCPServers()
+      const tools = await api.listMCPTools()
+      set({ mcpServers: servers, mcpTools: tools, isLoadingMcp: false })
+    } catch (err) {
+      console.error('Failed to register MCP server:', err)
+      set({ isLoadingMcp: false })
+      throw err
+    }
+  },
+
+  deleteMcpServer: async (serverId: string) => {
+    set({ isLoadingMcp: true })
+    try {
+      await api.deleteMCPServer(serverId)
+      const servers = await api.listMCPServers()
+      const tools = await api.listMCPTools()
+      set({ mcpServers: servers, mcpTools: tools, isLoadingMcp: false })
+    } catch (err) {
+      console.error('Failed to delete MCP server:', err)
+      set({ isLoadingMcp: false })
+      throw err
+    }
+  },
+
+  discoverMcpTools: async (serverId: string) => {
+    set({ isLoadingMcp: true })
+    try {
+      await api.discoverMCPTools(serverId)
+      const servers = await api.listMCPServers()
+      const tools = await api.listMCPTools()
+      set({ mcpServers: servers, mcpTools: tools, isLoadingMcp: false })
+    } catch (err) {
+      console.error(`Failed to discover tools for server ${serverId}:`, err)
+      set({ isLoadingMcp: false })
+      throw err
+    }
+  },
+
+  loadMcpTools: async (serverId?: string) => {
+    set({ isLoadingMcp: true })
+    try {
+      const tools = await api.listMCPTools(serverId)
+      set({ mcpTools: tools, isLoadingMcp: false })
+    } catch (err) {
+      console.error('Failed to load MCP tools:', err)
+      set({ isLoadingMcp: false })
+    }
+  },
+
+  callMcpTool: async (request: MCPToolCallRequest) => {
+    try {
+      return await api.callMCPTool(request)
+    } catch (err: any) {
+      console.error('Error executing MCP tool call:', err)
+      return {
+        tool_name: request.tool_name,
+        server_id: request.server_id || 'unknown',
+        success: false,
+        error: err?.message || String(err),
+        execution_time_ms: 0,
+      }
+    }
   },
 }))

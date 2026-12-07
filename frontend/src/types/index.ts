@@ -143,3 +143,51 @@ export interface ArtifactMetadata {
 export interface Artifact extends ArtifactMetadata {
   content: any
 }
+
+// Model Context Protocol (MCP) Types
+export type MCPServerTransport = 'stdio' | 'sse' | 'http'
+export type MCPServerStatus = 'disconnected' | 'connected' | 'error' | 'disabled'
+
+export interface MCPServerConfig {
+  id: string
+  name: string
+  description?: string
+  transport: MCPServerTransport
+  command?: string
+  args?: string[]
+  env?: Record<string, string>
+  url?: string
+  timeout?: number
+  enabled?: boolean
+}
+
+export interface MCPToolDefinition {
+  name: string
+  original_name: string
+  server_id: string
+  description: string
+  input_schema: Record<string, any>
+}
+
+export interface MCPServerInfo {
+  config: MCPServerConfig
+  status: MCPServerStatus
+  error_message?: string
+  tools: MCPToolDefinition[]
+  last_connected?: string
+}
+
+export interface MCPToolCallRequest {
+  server_id?: string
+  tool_name: string
+  arguments: Record<string, any>
+}
+
+export interface MCPToolCallResult {
+  tool_name: string
+  server_id: string
+  success: boolean
+  result?: any
+  error?: string
+  execution_time_ms: number
+}

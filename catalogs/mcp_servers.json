@@ -1,0 +1,41 @@
+{
+  "servers": [
+    {
+      "id": "sdlc-tools",
+      "name": "SDLC Utilities Server",
+      "description": "Standard SDLC validation, structural code analysis and deliverable linting tools.",
+      "transport": "stdio",
+      "command": "python3",
+      "args": [
+        "-m",
+        "app.engine.mcp.sdlc_server"
+      ],
+      "env": {
+        "PYTHONPATH": "."
+      },
+      "url": null,
+      "headers": {},
+      "timeout": 30,
+      "connect_timeout": 15,
+      "enabled": true
+    },
+    {
+      "id": "filesystem",
+      "name": "Filesystem Inspector",
+      "description": "File system manipulation and inspection via standard MCP filesystem server.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/tmp"
+      ],
+      "env": {},
+      "url": null,
+      "headers": {},
+      "timeout": 30,
+      "connect_timeout": 20,
+      "enabled": false
+    }
+  ]
+}

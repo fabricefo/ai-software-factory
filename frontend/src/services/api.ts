@@ -5,6 +5,11 @@ import type {
   RunState,
   ArtifactMetadata,
   Artifact,
+  MCPServerConfig,
+  MCPServerInfo,
+  MCPToolDefinition,
+  MCPToolCallRequest,
+  MCPToolCallResult,
 } from '../types'
 
 const BASE_URL = '/api'
@@ -182,6 +187,57 @@ export const api = {
       `${BASE_URL}/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(artifactId)}`
     )
     if (!res.ok) throw new Error(`Failed to fetch artifact ${artifactId}`)
+    return res.json()
+  },
+
+  // Model Context Protocol (MCP)
+  async listMCPServers(): Promise<MCPServerInfo[]> {
+    const res = await fetch(`${BASE_URL}/mcp/servers`)
+    if (!res.ok) throw new Error('Failed to fetch MCP servers')
+    return res.json()
+  },
+
+  async registerMCPServer(config: MCPServerConfig): Promise<MCPServerInfo> {
+    const res = await fetch(`${BASE_URL}/mcp/servers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    })
+    if (!res.ok) throw new Error('Failed to register MCP server')
+    return res.json()
+  },
+
+  async deleteMCPServer(serverId: string): Promise<void> {
+    const res = await fetch(`${BASE_URL}/mcp/servers/${encodeURIComponent(serverId)}`, {
+      method: 'DELETE',
+    })
+    if (!res.ok) throw new Error(`Failed to delete MCP server ${serverId}`)
+  },
+
+  async discoverMCPTools(serverId: string): Promise<MCPToolDefinition[]> {
+    const res = await fetch(`${BASE_URL}/mcp/servers/${encodeURIComponent(serverId)}/discover`, {
+      method: 'POST',
+    })
+    if (!res.ok) throw new Error(`Failed to discover tools for server ${serverId}`)
+    return res.json()
+  },
+
+  async listMCPTools(serverId?: string): Promise<MCPToolDefinition[]> {
+    const url = serverId
+      ? `${BASE_URL}/mcp/tools?server_id=${encodeURIComponent(serverId)}`
+      : `${BASE_URL}/mcp/tools`
+    const res = await fetch(url)
+    if (!res.ok) throw new Error('Failed to fetch MCP tools')
+    return res.json()
+  },
+
+  async callMCPTool(request: MCPToolCallRequest): Promise<MCPToolCallResult> {
+    const res = await fetch(`${BASE_URL}/mcp/tools/call`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to call MCP tool')
     return res.json()
   },
 }

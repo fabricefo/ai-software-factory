@@ -1,6 +1,6 @@
 """Dynamic Prompt Composer: merges agent role, system prompt, and SKILL.md instructions."""
 
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
 from app.schemas.agent import AgentDefinition
 from app.schemas.skill import SkillDefinition
 from app.registries.skill_registry import SkillRegistry
@@ -27,8 +27,11 @@ class PromptComposer:
         agent: AgentDefinition,
         skills: List[SkillDefinition],
         custom_suffix: str = "",
+        tools: Optional[List[Any]] = None,
     ) -> str:
-        """Compose the full system prompt by injecting SKILL.md guidelines."""
+        """Compose the full system prompt by injecting SKILL.md guidelines and MCP tools."""
+        import json
+
         sections = [
             f"# Role: {agent.name} ({agent.role})",
             agent.system_prompt.strip(),
@@ -39,6 +42,14 @@ class PromptComposer:
             for s in skills:
                 sections.append(f"\n### [Skill] {s.name}: {s.description}")
                 sections.append(s.instructions.strip())
+
+        if tools:
+            sections.append("\n## Available External Tools (Model Context Protocol):")
+            for t in tools:
+                schema_str = json.dumps(t.input_schema) if hasattr(t, "input_schema") else "{}"
+                desc = t.description if hasattr(t, "description") and t.description else "No description"
+                t_name = getattr(t, "name", str(t))
+                sections.append(f"- **{t_name}**: {desc}\n  Parameters: `{schema_str}`")
 
         if custom_suffix:
             sections.append(f"\n## Node Specific Instructions:\n{custom_suffix.strip()}")

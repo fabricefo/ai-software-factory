@@ -9,11 +9,17 @@ from app.api.skills import router as skills_router
 from app.api.workflows import router as workflows_router
 from app.api.runs import router as runs_router
 from app.api.artifacts import router as artifacts_router
-from app.dependencies import checkpointer_provider
+from app.api.mcp import router as mcp_router
+from app.dependencies import checkpointer_provider, mcp_manager
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Auto-discover enabled MCP server tools on startup
+    try:
+        await mcp_manager.discover_all()
+    except Exception as e:
+        print(f"[Startup] MCP auto-discovery notice: {e}")
     yield
     await checkpointer_provider.close()
 
@@ -40,6 +46,7 @@ app.include_router(agents_router)
 app.include_router(skills_router)
 app.include_router(runs_router)
 app.include_router(artifacts_router)
+app.include_router(mcp_router)
 
 
 @app.get("/health")

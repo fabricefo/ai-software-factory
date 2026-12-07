@@ -17,6 +17,7 @@ import {
   Eye,
   FileCode,
   FolderCheck,
+  Server,
 } from 'lucide-react'
 import { useFactoryStore } from '../../store/useFactoryStore'
 
@@ -30,6 +31,8 @@ export const NodeInspector: React.FC = () => {
   const updateWorkflowMeta = useFactoryStore((state) => state.updateWorkflowMeta)
   const agents = useFactoryStore((state) => state.agents)
   const skills = useFactoryStore((state) => state.skills)
+  const mcpServers = useFactoryStore((state) => state.mcpServers)
+  const mcpTools = useFactoryStore((state) => state.mcpTools)
   const activeRun = useFactoryStore((state) => state.activeRun)
   const artifactsByRun = useFactoryStore((state) => state.artifactsByRun)
   const selectArtifact = useFactoryStore((state) => state.selectArtifact)
@@ -147,6 +150,23 @@ export const NodeInspector: React.FC = () => {
       config: {
         ...(nodeData.config || {}),
         skills: updatedSkills,
+      },
+    })
+  }
+
+  const handleToggleMcpTool = (toolName: string) => {
+    const currentTools: string[] = nodeData.config?.tools || []
+    let updatedTools: string[]
+    if (currentTools.includes(toolName)) {
+      updatedTools = currentTools.filter((t) => t !== toolName)
+    } else {
+      updatedTools = [...currentTools, toolName]
+    }
+
+    updateNodeData(selectedNode.id, {
+      config: {
+        ...(nodeData.config || {}),
+        tools: updatedTools,
       },
     })
   }
@@ -443,6 +463,57 @@ export const NodeInspector: React.FC = () => {
                         </span>
                         {isLinked ? (
                           <Minus className="h-3 w-3 text-violet-400 shrink-0 ml-1" />
+                        ) : (
+                          <Plus className="h-3 w-3 text-slate-500 shrink-0 ml-1" />
+                        )}
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Linked MCP Tools */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                  <Server className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Outils MCP connectés</span>
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {nodeData.config?.tools?.length || 0} sélectionné(s)
+                </span>
+              </div>
+
+              <div className="space-y-1.5 max-h-40 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40 p-2">
+                {mcpTools.length === 0 ? (
+                  <div className="text-center text-[11px] text-slate-500 py-2">
+                    Aucun outil MCP disponible ({mcpServers.length} serveur(s))
+                  </div>
+                ) : (
+                  mcpTools.map((tool) => {
+                    const isLinked = (nodeData.config?.tools || []).includes(tool.name)
+                    return (
+                      <button
+                        key={tool.name}
+                        type="button"
+                        onClick={() => handleToggleMcpTool(tool.name)}
+                        className={`flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs transition ${
+                          isLinked
+                            ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                            : 'hover:bg-slate-800 text-slate-400 border border-transparent'
+                        }`}
+                      >
+                        <div className="truncate pr-1">
+                          <span className="font-mono text-[11px] block truncate">
+                            {tool.original_name}
+                          </span>
+                          <span className="text-[9px] text-slate-500 block">
+                            {tool.server_id}
+                          </span>
+                        </div>
+                        {isLinked ? (
+                          <Minus className="h-3 w-3 text-sky-400 shrink-0 ml-1" />
                         ) : (
                           <Plus className="h-3 w-3 text-slate-500 shrink-0 ml-1" />
                         )}
