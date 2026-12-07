@@ -21,6 +21,15 @@ import type {
   RollbackRequest,
   RollbackResult,
   TDDCodeDeliveryOutput,
+  DockerDaemonStatus,
+  SandboxExecutionRequest,
+  SandboxExecutionResult,
+  CIProvider,
+  CIProviderStatus,
+  PipelineTriggerRequest,
+  PipelineRun,
+  PipelineLogs,
+  SonarQubeQualityGate,
 } from '../types'
 
 const BASE_URL = '/api'
@@ -346,6 +355,147 @@ export const api = {
       body: JSON.stringify(delivery),
     })
     if (!res.ok) throw new Error('Failed to convert TDD delivery to patch plan')
+    return res.json()
+  },
+
+  // Sandbox Test Runner
+  async getSandboxStatus(): Promise<DockerDaemonStatus> {
+    const res = await fetch(`${BASE_URL}/sandbox/status`)
+    if (!res.ok) throw new Error('Failed to fetch sandbox status')
+    return res.json()
+  },
+
+  async runSandbox(request: SandboxExecutionRequest): Promise<SandboxExecutionResult> {
+    const res = await fetch(`${BASE_URL}/sandbox/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Sandbox test execution failed')
+    }
+    return res.json()
+  },
+
+  async runPytest(request: Partial<SandboxExecutionRequest>): Promise<SandboxExecutionResult> {
+    const res = await fetch(`${BASE_URL}/sandbox/run-pytest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Pytest sandbox execution failed')
+    }
+    return res.json()
+  },
+
+  async runNpmTest(request: Partial<SandboxExecutionRequest>): Promise<SandboxExecutionResult> {
+    const res = await fetch(`${BASE_URL}/sandbox/run-npm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'npm test sandbox execution failed')
+    }
+    return res.json()
+  },
+
+  // CI/CD Connectors
+  async getCICDStatus(): Promise<CIProviderStatus[]> {
+    const res = await fetch(`${BASE_URL}/cicd/status`)
+    if (!res.ok) throw new Error('Failed to fetch CI/CD status')
+    return res.json()
+  },
+
+  async triggerPipeline(request: PipelineTriggerRequest): Promise<PipelineRun> {
+    const res = await fetch(`${BASE_URL}/cicd/trigger`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Failed to trigger pipeline')
+    }
+    return res.json()
+  },
+
+  async getPipelineStatus(
+    provider: CIProvider,
+    runId: string,
+    repoOrProject: string,
+    token?: string,
+    baseUrl?: string
+  ): Promise<PipelineRun> {
+    const params = new URLSearchParams({ repo_or_project: repoOrProject })
+    if (token) params.set('token', token)
+    if (baseUrl) params.set('base_url', baseUrl)
+
+    const res = await fetch(`${BASE_URL}/cicd/pipeline/${provider}/${runId}?${params.toString()}`)
+    if (!res.ok) throw new Error('Failed to fetch pipeline status')
+    return res.json()
+  },
+
+  async getPipelineLogs(
+    provider: CIProvider,
+    runId: string,
+    repoOrProject: string,
+    token?: string,
+    baseUrl?: string
+  ): Promise<PipelineLogs> {
+    const params = new URLSearchParams({ repo_or_project: repoOrProject })
+    if (token) params.set('token', token)
+    if (baseUrl) params.set('base_url', baseUrl)
+
+    const res = await fetch(`${BASE_URL}/cicd/pipeline/${provider}/${runId}/logs?${params.toString()}`)
+    if (!res.ok) throw new Error('Failed to fetch pipeline logs')
+    return res.json()
+  },
+
+  async cancelPipeline(
+    provider: CIProvider,
+    runId: string,
+    repoOrProject: string,
+    token?: string,
+    baseUrl?: string
+  ): Promise<{ cancelled: boolean }> {
+    const res = await fetch(`${BASE_URL}/cicd/pipeline/${provider}/${runId}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repo_or_project: repoOrProject,
+        token: token || null,
+        base_url: baseUrl || null,
+      }),
+    })
+    if (!res.ok) throw new Error('Failed to cancel pipeline')
+    return res.json()
+  },
+
+  async getSonarQualityGate(
+    projectKey: string,
+    token?: string,
+    baseUrl?: string,
+    runId?: string,
+    createArtifact: boolean = true
+  ): Promise<SonarQubeQualityGate> {
+    const params = new URLSearchParams({
+      project_key: projectKey,
+      create_artifact: String(createArtifact),
+    })
+    if (token) params.set('token', token)
+    if (baseUrl) params.set('base_url', baseUrl)
+    if (runId) params.set('run_id', runId)
+
+    const res = await fetch(`${BASE_URL}/cicd/sonarqube/quality-gate?${params.toString()}`)
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Failed to fetch SonarQube quality gate')
+    }
     return res.json()
   },
 }

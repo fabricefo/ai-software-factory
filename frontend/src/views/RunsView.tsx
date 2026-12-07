@@ -24,6 +24,8 @@ import {
 import { useFactoryStore } from '../store/useFactoryStore'
 import { ArtifactViewerModal } from '../components/artifacts/ArtifactViewerModal'
 import { GitDeliveryPanel } from '../components/git/GitDeliveryPanel'
+import { SandboxTestRunner } from '../components/sandbox/SandboxTestRunner'
+import { CICDIntegrationPanel } from '../components/cicd/CICDIntegrationPanel'
 import type { RunState, ArtifactType } from '../types'
 
 export const RunsView: React.FC = () => {
@@ -370,6 +372,12 @@ export const RunsView: React.FC = () => {
 
             {/* Git & Pull Request Delivery Section */}
             <GitDeliveryPanel run={selectedRun} />
+
+            {/* Sandbox Isolated Test Runner */}
+            <SandboxTestRunner runId={selectedRun.run_id} />
+
+            {/* CI/CD & SonarQube Connectors */}
+            <CICDIntegrationPanel runId={selectedRun.run_id} />
 
             {/* Run State Outputs */}
             {selectedRun.outputs && Object.keys(selectedRun.outputs).length > 0 && (

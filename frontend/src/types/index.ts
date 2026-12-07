@@ -325,3 +325,120 @@ export interface TDDCodeDeliveryOutput {
   status: string
 }
 
+export type TestFramework = 'pytest' | 'npm_test' | 'jest' | 'vitest' | 'custom'
+export type TestStatus = 'passed' | 'failed' | 'skipped' | 'error' | 'timed_out'
+
+export interface TestCaseResult {
+  name: string
+  file_path?: string | null
+  classname?: string | null
+  status: TestStatus
+  duration_seconds: number
+  error_message?: string | null
+}
+
+export interface SandboxExecutionRequest {
+  framework: TestFramework
+  repo_path?: string
+  docker_image?: string | null
+  test_command?: string | null
+  test_files?: string[] | null
+  timeout_seconds?: number
+  memory_limit?: string
+  cpu_limit?: number
+  pids_limit?: number
+  network_disabled?: boolean
+  use_docker?: boolean
+  env_vars?: Record<string, string>
+  create_artifact?: boolean
+  run_id?: string | null
+  node_id?: string | null
+}
+
+export interface SandboxExecutionResult {
+  success: boolean
+  framework: TestFramework
+  exit_code: number
+  duration_seconds: number
+  total_tests: number
+  passed_count: number
+  failed_count: number
+  skipped_count: number
+  error_count: number
+  test_cases: TestCaseResult[]
+  stdout: string
+  stderr: string
+  timed_out: boolean
+  memory_limit: string
+  cpu_limit: number
+  executed_in_docker: boolean
+  container_id?: string | null
+  artifact_id?: string | null
+  details?: Record<string, any>
+}
+
+export interface DockerDaemonStatus {
+  available: boolean
+  version?: string | null
+  default_images: Record<string, string>
+  error?: string | null
+}
+
+export type CIProvider = 'github_actions' | 'jenkins' | 'sonarqube'
+export type PipelineStatus = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled' | 'unknown'
+
+export interface PipelineTriggerRequest {
+  provider: CIProvider
+  repo_or_project: string
+  ref_or_branch?: string
+  workflow_or_job?: string | null
+  parameters?: Record<string, any>
+  token?: string | null
+  base_url?: string | null
+  run_id?: string | null
+  create_artifact?: boolean
+}
+
+export interface PipelineRun {
+  id: string
+  provider: CIProvider
+  name: string
+  status: PipelineStatus
+  conclusion?: string | null
+  html_url?: string | null
+  created_at?: string | null
+  updated_at?: string | null
+  duration_seconds?: number | null
+  details?: Record<string, any>
+}
+
+export interface PipelineLogs {
+  run_id: string
+  provider: CIProvider
+  logs: string
+}
+
+export interface SonarMetric {
+  metric: string
+  value: string
+  status?: string | null
+}
+
+export interface SonarQubeQualityGate {
+  project_key: string
+  status: string
+  passed: boolean
+  metrics: SonarMetric[]
+  url?: string | null
+  details?: Record<string, any>
+}
+
+export interface CIProviderStatus {
+  provider: CIProvider
+  available: boolean
+  configured: boolean
+  details?: string | null
+}
+
+
+

@@ -13,6 +13,8 @@ from app.engine.checkpointer import CheckpointerProvider
 from app.engine.mcp.manager import MCPClientManager
 from app.engine.git import GitConnector
 from app.engine.tdd import PatchEngine
+from app.engine.sandbox import SandboxEngine
+from app.engine.cicd import CICDManager
 
 # Paths relative to project root (or configured via FACTORY_BASE_DIR / FACTORY_SKILLS_DIR)
 _env_base = os.getenv("FACTORY_BASE_DIR")
@@ -73,6 +75,8 @@ def get_run_manager() -> RunManager:
 
 git_connector = GitConnector(default_workdir=str(BASE_DIR))
 patch_engine = PatchEngine(default_base_dir=str(BASE_DIR))
+sandbox_engine = SandboxEngine(artifact_manager=artifact_manager, default_workdir=str(BASE_DIR))
+cicd_manager = CICDManager(artifact_manager=artifact_manager)
 
 
 def get_artifact_manager() -> ArtifactManager:
@@ -89,4 +93,13 @@ def get_git_connector() -> GitConnector:
 
 def get_patch_engine() -> PatchEngine:
     return patch_engine
+
+
+def get_sandbox_engine() -> SandboxEngine:
+    return sandbox_engine
+
+
+def get_cicd_manager() -> CICDManager:
+    return cicd_manager
+
 

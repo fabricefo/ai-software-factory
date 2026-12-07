@@ -12,6 +12,8 @@ from app.api.artifacts import router as artifacts_router
 from app.api.mcp import router as mcp_router
 from app.api.git import router as git_router
 from app.api.tdd import router as tdd_router
+from app.api.sandbox import router as sandbox_router
+from app.api.cicd import router as cicd_router
 from app.dependencies import checkpointer_provider, mcp_manager
 
 
@@ -51,6 +53,8 @@ app.include_router(artifacts_router)
 app.include_router(mcp_router)
 app.include_router(git_router)
 app.include_router(tdd_router)
+app.include_router(sandbox_router)
+app.include_router(cicd_router)
 
 
 @app.get("/health")
