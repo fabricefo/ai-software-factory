@@ -37,11 +37,16 @@
   - Injection dynamique du bloc contextuel d'outils MCP dans le prompt système des agents via `PromptComposer` et `NodeExecutor`.
   - API REST `/api/mcp/servers`, `/api/mcp/tools`, `/api/mcp/call`.
   - Interface Studio complète : onglet de navigation dédié `McpView` (supervision des serveurs, formulaire d'ajout, exploration du catalogue des outils avec schémas JSON, runner de test interactif avec payload modifiable et inspection du résultat JSON) et sélection des outils MCP dans l'inspecteur d'agent `NodeInspector`.
-- [x] **Tests automatisés** : 23/23 tests unitaires et d'intégration backend passants (`pytest -v`), build Vite frontend validé.
+- [x] **T3.2 Connecteurs Git (GitHub API / gh CLI, GitLab)** :
+  - Moteur asynchrone sécurisé `GitConnector` (`backend/app/engine/git/connector.py`) sans injection shell (`create_subprocess_exec`), gérant l'inspection de status, clone, checkout/création de branches, staging/commits et push.
+  - Gestion unifiée de l'ouverture de Pull Requests sécurisées avec détection automatique de la CLI GitHub (`gh pr create`), repli vers l'API REST GitHub (`httpx`), support GitLab REST et mode simulation offline transparent.
+  - Endpoints REST FastAPI `/api/git/status`, `/api/git/clone`, `/api/git/branch`, `/api/git/commit`, `/api/git/push`, `/api/git/pr`.
+  - Composant UI Studio `GitDeliveryPanel` intégré directement dans `RunsView` : visualisation de l'état du dépôt (branche, clean, commits), création de branche de livraison, commit automatique des livrables et ouverture de PRs en un clic.
+- [x] **Tests automatisés** : 28/28 tests unitaires et d'intégration backend passants (`pytest -v`), build Vite frontend validé.
 
 ---
 
 ## Feuille de Route pour la Reprise (Next Steps)
-1. **Phase 3 - T3.2 Connecteurs Git & GitHub** : Intégration des APIs Git/GitHub pour le versioning automatique de code, création de branches et ouverture de PRs.
-2. **Phase 3 - T3.3 Moteur de génération de code TDD & application de patches sécurisés**.
-3. **Phase 3 - T3.4 Exécution de tests dans une Sandbox Docker isolée** (Pytest, npm test) avec capture des résultats.
+1. **Phase 3 - T3.3 Moteur de génération de code TDD & application de patches sécurisés** : Génération de tests unitaires avant le code fonctionnel, analyse statique et application atomique de patches.
+2. **Phase 3 - T3.4 Exécution de tests dans une Sandbox Docker isolée** (Pytest, npm test) avec capture des résultats.
+3. **Phase 3 - T3.5 Connecteurs CI/CD** (GitHub Actions, Jenkins, SonarQube).

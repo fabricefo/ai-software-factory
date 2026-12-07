@@ -191,3 +191,68 @@ export interface MCPToolCallResult {
   error?: string
   execution_time_ms: number
 }
+
+export type GitProvider = 'github' | 'gitlab' | 'local'
+
+export interface GitRepoStatus {
+  repo_path: string
+  branch: string
+  is_git_repo: boolean
+  clean: boolean
+  ahead: number
+  behind: number
+  staged_files: string[]
+  unstaged_files: string[]
+  untracked_files: string[]
+  last_commit_sha?: string | null
+  last_commit_message?: string | null
+  remotes: Record<string, string>
+}
+
+export interface GitBranchRequest {
+  repo_path: string
+  branch_name: string
+  create_new?: boolean
+  from_branch?: string
+}
+
+export interface GitCommitRequest {
+  repo_path: string
+  message: string
+  files?: string[]
+  author_name?: string
+  author_email?: string
+}
+
+export interface GitPushRequest {
+  repo_path: string
+  remote?: string
+  branch?: string
+  set_upstream?: boolean
+  force?: boolean
+}
+
+export interface GitPullRequestCreate {
+  repo_path: string
+  title: string
+  body?: string
+  source_branch: string
+  target_branch?: string
+  provider?: GitProvider
+  draft?: boolean
+  labels?: string[]
+  reviewers?: string[]
+}
+
+export interface GitPullRequestResult {
+  id?: string | number | null
+  number?: number | null
+  url: string
+  title: string
+  source_branch: string
+  target_branch: string
+  state: string
+  provider: GitProvider
+  mock: boolean
+  details?: Record<string, any>
+}

@@ -10,6 +10,12 @@ import type {
   MCPToolDefinition,
   MCPToolCallRequest,
   MCPToolCallResult,
+  GitRepoStatus,
+  GitBranchRequest,
+  GitCommitRequest,
+  GitPushRequest,
+  GitPullRequestCreate,
+  GitPullRequestResult,
 } from '../types'
 
 const BASE_URL = '/api'
@@ -238,6 +244,56 @@ export const api = {
       body: JSON.stringify(request),
     })
     if (!res.ok) throw new Error('Failed to call MCP tool')
+    return res.json()
+  },
+
+  // Git & Forge
+  async getGitStatus(repoPath?: string): Promise<GitRepoStatus> {
+    const url = repoPath
+      ? `${BASE_URL}/git/status?repo_path=${encodeURIComponent(repoPath)}`
+      : `${BASE_URL}/git/status?repo_path=.`
+    const res = await fetch(url)
+    if (!res.ok) throw new Error('Failed to get Git status')
+    return res.json()
+  },
+
+  async gitBranch(request: GitBranchRequest): Promise<any> {
+    const res = await fetch(`${BASE_URL}/git/branch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to checkout or create branch')
+    return res.json()
+  },
+
+  async gitCommit(request: GitCommitRequest): Promise<any> {
+    const res = await fetch(`${BASE_URL}/git/commit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to commit changes')
+    return res.json()
+  },
+
+  async gitPush(request: GitPushRequest): Promise<any> {
+    const res = await fetch(`${BASE_URL}/git/push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to push branch')
+    return res.json()
+  },
+
+  async createPullRequest(request: GitPullRequestCreate): Promise<GitPullRequestResult> {
+    const res = await fetch(`${BASE_URL}/git/pr`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+    if (!res.ok) throw new Error('Failed to create Pull Request')
     return res.json()
   },
 }

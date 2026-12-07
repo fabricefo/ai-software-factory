@@ -11,6 +11,7 @@ from app.engine.runner import RunManager
 from app.engine.artifact_manager import ArtifactManager
 from app.engine.checkpointer import CheckpointerProvider
 from app.engine.mcp.manager import MCPClientManager
+from app.engine.git import GitConnector
 
 # Paths relative to project root (or configured via FACTORY_BASE_DIR / FACTORY_SKILLS_DIR)
 _env_base = os.getenv("FACTORY_BASE_DIR")
@@ -69,10 +70,17 @@ def get_run_manager() -> RunManager:
     return run_manager
 
 
+git_connector = GitConnector(default_workdir=str(BASE_DIR))
+
+
 def get_artifact_manager() -> ArtifactManager:
     return artifact_manager
 
 
 def get_mcp_manager() -> MCPClientManager:
     return mcp_manager
+
+
+def get_git_connector() -> GitConnector:
+    return git_connector
 

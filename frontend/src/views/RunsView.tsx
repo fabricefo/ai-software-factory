@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { useFactoryStore } from '../store/useFactoryStore'
 import { ArtifactViewerModal } from '../components/artifacts/ArtifactViewerModal'
+import { GitDeliveryPanel } from '../components/git/GitDeliveryPanel'
 import type { RunState, ArtifactType } from '../types'
 
 export const RunsView: React.FC = () => {
@@ -366,6 +367,9 @@ export const RunsView: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Git & Pull Request Delivery Section */}
+            <GitDeliveryPanel run={selectedRun} />
 
             {/* Run State Outputs */}
             {selectedRun.outputs && Object.keys(selectedRun.outputs).length > 0 && (
