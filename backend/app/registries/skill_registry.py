@@ -13,16 +13,25 @@ class SkillRegistry:
         self.reload_from_disk()
 
     def reload_from_disk(self) -> None:
-        """Scan storage_dir for .md / SKILL.md files and load them."""
+        """Scan storage_dir for SKILL.md / skill files and load them."""
         self._skills.clear()
         if not self.storage_dir.exists():
             return
 
-        for p in self.storage_dir.glob("**/*.md"):
+        # Prioritize SKILL.md files or top-level *.md files
+        skill_files = list(self.storage_dir.glob("**/SKILL.md"))
+        if not skill_files:
+            skill_files = [
+                p for p in self.storage_dir.glob("**/*.md")
+                if p.name.upper() != "README.MD" and p.parent.name not in ("references", "templates", "scripts", "assets")
+            ]
+
+        for p in skill_files:
             try:
                 content = p.read_text(encoding="utf-8")
                 skill = SkillDefinition.from_skill_md(content)
-                self._skills[skill.name] = skill
+                if skill.name and skill.name != "unnamed-skill":
+                    self._skills[skill.name] = skill
             except Exception as e:
                 print(f"[SkillRegistry] Warning: failed to parse {p}: {e}")
 

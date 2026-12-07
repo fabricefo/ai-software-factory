@@ -143,6 +143,7 @@ npm run dev
 
 ## 📚 Documentation Complète
 
+- [Tutoriel : Utilisation & Intégration des Skills (TUTORIAL.md)](TUTORIAL.md)
 - [Spécifications du Projet (PROJECT.md)](PROJECT.md)
 - [Métamodèle d'Architecture (docs/architecture/metamodel.md)](docs/architecture/metamodel.md)
 - [Architecture Decision Records (docs/adrs/)](docs/adrs/)

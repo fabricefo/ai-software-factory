@@ -11,7 +11,7 @@ from app.engine.runner import RunManager
 from app.engine.artifact_manager import ArtifactManager
 from app.engine.checkpointer import CheckpointerProvider
 
-# Paths relative to project root (or configured via FACTORY_BASE_DIR)
+# Paths relative to project root (or configured via FACTORY_BASE_DIR / FACTORY_SKILLS_DIR)
 _env_base = os.getenv("FACTORY_BASE_DIR")
 if _env_base:
     BASE_DIR = Path(_env_base).resolve()
@@ -21,7 +21,9 @@ else:
         BASE_DIR = _candidate
     else:
         BASE_DIR = Path(__file__).resolve().parent.parent
-SKILLS_DIR = BASE_DIR / "catalogs" / "skills"
+
+_env_skills = os.getenv("FACTORY_SKILLS_DIR")
+SKILLS_DIR = Path(_env_skills).resolve() if _env_skills else (BASE_DIR / "catalogs" / "skills")
 AGENTS_DIR = BASE_DIR / "catalogs" / "agents"
 WORKFLOWS_DIR = BASE_DIR / "catalogs" / "workflows"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"

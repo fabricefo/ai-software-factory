@@ -1,0 +1,5 @@
+# Docker Compose Override: Mount external ai-sdlc-skills repository
+services:
+  backend:
+    volumes:
+      - ${SDLC_SKILLS_DIR:-../ai-sdlc-skills/skills}:/app/catalogs/skills:ro
