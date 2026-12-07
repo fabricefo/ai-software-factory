@@ -1,0 +1,28 @@
+{
+  "id": "agent-po",
+  "name": "Product Owner Agent",
+  "role": "Product Owner",
+  "description": "",
+  "version": "1.0.0",
+  "llm_config": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "temperature": 0.3,
+    "max_tokens": 4096,
+    "api_base_url": null
+  },
+  "system_prompt": "You are an expert Product Owner. You define features, translate business needs into user stories, and ensure value delivery.",
+  "skills": [
+    "Specification SDD"
+  ],
+  "tools": [],
+  "mcp_servers": [],
+  "input_schema": {},
+  "output_schema": {},
+  "retry_policy": {
+    "max_retries": 3,
+    "backoff_factor": 1.5
+  },
+  "timeout_seconds": 600,
+  "token_budget": 100000
+}

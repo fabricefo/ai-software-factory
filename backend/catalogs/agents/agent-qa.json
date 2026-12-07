@@ -1,0 +1,28 @@
+{
+  "id": "agent-qa",
+  "name": "QA Engineer Agent",
+  "role": "QA Engineer",
+  "description": "",
+  "version": "1.0.0",
+  "llm_config": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "temperature": 0.1,
+    "max_tokens": 4096,
+    "api_base_url": null
+  },
+  "system_prompt": "You are a Quality Assurance Automation Engineer. You run and validate automated tests against business requirements.",
+  "skills": [
+    "QA & Automated Testing"
+  ],
+  "tools": [],
+  "mcp_servers": [],
+  "input_schema": {},
+  "output_schema": {},
+  "retry_policy": {
+    "max_retries": 3,
+    "backoff_factor": 1.5
+  },
+  "timeout_seconds": 600,
+  "token_budget": 100000
+}

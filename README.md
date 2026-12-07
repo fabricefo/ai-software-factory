@@ -78,11 +78,35 @@ ai-software-factory/
 
 ## 🚀 Démarrage Rapide
 
-### Prérequis
+### Option A — Avec Docker Compose (Recommandé)
+
+Lancez l'ensemble de la plateforme (PostgreSQL, Backend FastAPI et Frontend Studio Nginx) en une seule commande :
+
+```bash
+# Copier le fichier d'exemple d'environnement
+cp .env.example .env
+
+# Lancer tous les services
+docker compose up -d
+```
+
+- **Frontend Studio** : [http://localhost:5173](http://localhost:5173)
+- **API Backend FastAPI & Documentation** : [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Base PostgreSQL** : `localhost:5432` (base `software_factory`)
+
+Pour arrêter les services :
+```bash
+docker compose down
+```
+
+### Option B — En local sans Docker
+
+#### Prérequis
 - Python ≥ 3.12
+- Node.js ≥ 20
 - [uv](https://github.com/astral-sh/uv) (recommandé)
 
-### Installation & Lancement du Backend
+#### Backend FastAPI
 
 ```bash
 cd backend
@@ -97,7 +121,13 @@ uv run pytest
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-L'API interactive et la documentation OpenAPI sont disponibles sur `http://localhost:8000/docs`.
+#### Frontend Studio
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 ---
 

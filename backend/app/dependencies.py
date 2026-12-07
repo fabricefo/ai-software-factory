@@ -1,5 +1,6 @@
 """Application singletons and dependency injection for FastAPI."""
 
+import os
 from pathlib import Path
 from app.registries.skill_registry import SkillRegistry
 from app.registries.agent_registry import AgentRegistry
@@ -10,8 +11,16 @@ from app.engine.runner import RunManager
 from app.engine.artifact_manager import ArtifactManager
 from app.engine.checkpointer import CheckpointerProvider
 
-# Paths relative to project root
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+# Paths relative to project root (or configured via FACTORY_BASE_DIR)
+_env_base = os.getenv("FACTORY_BASE_DIR")
+if _env_base:
+    BASE_DIR = Path(_env_base).resolve()
+else:
+    _candidate = Path(__file__).resolve().parent.parent.parent
+    if (_candidate / "catalogs").exists():
+        BASE_DIR = _candidate
+    else:
+        BASE_DIR = Path(__file__).resolve().parent.parent
 SKILLS_DIR = BASE_DIR / "catalogs" / "skills"
 AGENTS_DIR = BASE_DIR / "catalogs" / "agents"
 WORKFLOWS_DIR = BASE_DIR / "catalogs" / "workflows"

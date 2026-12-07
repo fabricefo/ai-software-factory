@@ -1,0 +1,355 @@
+{
+  "id": "wf-sdlc-reference",
+  "name": "SDLC Reference Workflow",
+  "description": "End-to-end SDLC pipeline with automated code review loop, QA, security checks, and Human-in-the-loop gate before deployment.",
+  "version": "1.0.0",
+  "variables": {
+    "project_name": "ai-software-factory",
+    "target_env": "production"
+  },
+  "nodes": [
+    {
+      "id": "node-start",
+      "type": "Start",
+      "name": "Start",
+      "description": "",
+      "position": {
+        "x": 100.0,
+        "y": 250.0
+      },
+      "agent_id": null,
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-po",
+      "type": "Agent",
+      "name": "Product Owner",
+      "description": "",
+      "position": {
+        "x": 280.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-po",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-architect",
+      "type": "Agent",
+      "name": "Software Architect",
+      "description": "",
+      "position": {
+        "x": 480.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-architect",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-techlead",
+      "type": "Agent",
+      "name": "Tech Lead",
+      "description": "",
+      "position": {
+        "x": 680.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-techlead",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-dev",
+      "type": "Agent",
+      "name": "Developer",
+      "description": "",
+      "position": {
+        "x": 880.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-developer",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-reviewer",
+      "type": "Agent",
+      "name": "Code Reviewer",
+      "description": "",
+      "position": {
+        "x": 1080.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-reviewer",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-qa",
+      "type": "Agent",
+      "name": "QA Engineer",
+      "description": "",
+      "position": {
+        "x": 1280.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-qa",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-security",
+      "type": "Agent",
+      "name": "Security Engineer",
+      "description": "",
+      "position": {
+        "x": 1480.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-security",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-approval",
+      "type": "Human Approval",
+      "name": "Production Approval",
+      "description": "",
+      "position": {
+        "x": 1680.0,
+        "y": 250.0
+      },
+      "agent_id": null,
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": "Validate SDLC deliverables before triggering DevOps deployment.",
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-devops",
+      "type": "Agent",
+      "name": "DevOps & Deploy",
+      "description": "",
+      "position": {
+        "x": 1880.0,
+        "y": 250.0
+      },
+      "agent_id": "agent-devops",
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    },
+    {
+      "id": "node-end",
+      "type": "End",
+      "name": "End",
+      "description": "",
+      "position": {
+        "x": 2080.0,
+        "y": 250.0
+      },
+      "agent_id": null,
+      "extra_skills": [],
+      "config_overrides": {
+        "temperature": null,
+        "max_tokens": null,
+        "timeout_seconds": null,
+        "custom_prompt_suffix": null
+      },
+      "condition_expression": null,
+      "human_approval_message": null,
+      "timeout_seconds": null,
+      "input_mapping": {},
+      "output_mapping": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-po",
+      "source": "node-start",
+      "target": "node-po",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-po-arch",
+      "source": "node-po",
+      "target": "node-architect",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-arch-lead",
+      "source": "node-architect",
+      "target": "node-techlead",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-lead-dev",
+      "source": "node-techlead",
+      "target": "node-dev",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-dev-rev",
+      "source": "node-dev",
+      "target": "node-reviewer",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-rev-dev-retry",
+      "source": "node-reviewer",
+      "target": "node-dev",
+      "condition": "state.review_status == 'rejected'",
+      "label": "Correction Loop",
+      "is_default": false
+    },
+    {
+      "id": "e-rev-qa",
+      "source": "node-reviewer",
+      "target": "node-qa",
+      "condition": "state.review_status == 'approved'",
+      "label": "Review Approved",
+      "is_default": true
+    },
+    {
+      "id": "e-qa-sec",
+      "source": "node-qa",
+      "target": "node-security",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-sec-appr",
+      "source": "node-security",
+      "target": "node-approval",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-appr-devops",
+      "source": "node-approval",
+      "target": "node-devops",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    },
+    {
+      "id": "e-devops-end",
+      "source": "node-devops",
+      "target": "node-end",
+      "condition": null,
+      "label": null,
+      "is_default": false
+    }
+  ]
+}

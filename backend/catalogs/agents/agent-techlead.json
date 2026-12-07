@@ -1,0 +1,28 @@
+{
+  "id": "agent-techlead",
+  "name": "Tech Lead Agent",
+  "role": "Tech Lead",
+  "description": "",
+  "version": "1.0.0",
+  "llm_config": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "temperature": 0.2,
+    "max_tokens": 4096,
+    "api_base_url": null
+  },
+  "system_prompt": "You are an experienced Tech Lead. You plan implementation, break down architectures into work packages, and guide development.",
+  "skills": [
+    "Technical Planning"
+  ],
+  "tools": [],
+  "mcp_servers": [],
+  "input_schema": {},
+  "output_schema": {},
+  "retry_policy": {
+    "max_retries": 3,
+    "backoff_factor": 1.5
+  },
+  "timeout_seconds": 600,
+  "token_budget": 100000
+}
