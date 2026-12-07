@@ -119,3 +119,27 @@ export interface RunState {
   outputs?: Record<string, any>
   state_data?: Record<string, any>
 }
+
+export type ArtifactType =
+  | 'specification'
+  | 'architecture'
+  | 'tech_plan'
+  | 'code_diff'
+  | 'test_report'
+  | 'security_report'
+  | 'deployment_manifest'
+  | 'generic'
+
+export interface ArtifactMetadata {
+  id: string
+  run_id: string
+  node_id: string
+  name: string
+  artifact_type: ArtifactType
+  size_bytes: number
+  created_at: string
+}
+
+export interface Artifact extends ArtifactMetadata {
+  content: any
+}

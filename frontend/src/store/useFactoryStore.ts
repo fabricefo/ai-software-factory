@@ -24,6 +24,8 @@ import type {
   NodeType,
   NodeExecutionStatus,
   Position,
+  ArtifactMetadata,
+  Artifact,
 } from '../types'
 import { api } from '../services/api'
 
@@ -72,11 +74,18 @@ interface FactoryState {
   activeRun: RunState | null
   nodeStatuses: Record<string, NodeExecutionStatus>
   runLogs: Array<{ id: string; timestamp: string; event: string; data?: any }>
+  artifactsByRun: Record<string, ArtifactMetadata[]>
+  selectedArtifact: Artifact | null
+  isLoadingArtifact: boolean
+
   loadRuns: () => Promise<void>
   startCurrentRun: (inputs?: Record<string, any>) => Promise<void>
   cancelCurrentRun: () => Promise<void>
   approveCurrentRun: (decision: 'approved' | 'rejected', feedback?: string) => Promise<void>
   subscribeToRunStream: (runId: string) => void
+  loadRunArtifacts: (runId: string) => Promise<ArtifactMetadata[]>
+  selectArtifact: (runId: string, artifactId: string) => Promise<void>
+  clearSelectedArtifact: () => void
 }
 
 let eventSourceInstance: EventSource | null = null
@@ -100,6 +109,9 @@ export const useFactoryStore = create<FactoryState>((set, get) => ({
   activeRun: null,
   nodeStatuses: {},
   runLogs: [],
+  artifactsByRun: {},
+  selectedArtifact: null,
+  isLoadingArtifact: false,
 
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
 
@@ -492,6 +504,10 @@ export const useFactoryStore = create<FactoryState>((set, get) => ({
             newStatuses[eventData.node_id] = 'waiting_approval'
           }
 
+          if (eventName === 'node_completed' || eventName === 'run_completed') {
+            get().loadRunArtifacts(runId).catch(() => {})
+          }
+
           let updatedRun = state.activeRun
           if (eventName === 'run_completed') {
             if (updatedRun) updatedRun = { ...updatedRun, status: 'completed' }
@@ -528,5 +544,36 @@ export const useFactoryStore = create<FactoryState>((set, get) => ({
     es.onerror = () => {
       es.close()
     }
+  },
+
+  loadRunArtifacts: async (runId: string) => {
+    try {
+      const artifacts = await api.listArtifacts(runId)
+      set((state) => ({
+        artifactsByRun: {
+          ...state.artifactsByRun,
+          [runId]: artifacts,
+        },
+      }))
+      return artifacts
+    } catch (err) {
+      console.error(`Failed to load artifacts for run ${runId}:`, err)
+      return []
+    }
+  },
+
+  selectArtifact: async (runId: string, artifactId: string) => {
+    set({ isLoadingArtifact: true })
+    try {
+      const artifact = await api.getArtifact(runId, artifactId)
+      set({ selectedArtifact: artifact, isLoadingArtifact: false })
+    } catch (err) {
+      console.error(`Failed to load artifact ${artifactId}:`, err)
+      set({ selectedArtifact: null, isLoadingArtifact: false })
+    }
+  },
+
+  clearSelectedArtifact: () => {
+    set({ selectedArtifact: null })
   },
 }))

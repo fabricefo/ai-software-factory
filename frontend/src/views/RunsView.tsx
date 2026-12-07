@@ -11,9 +11,19 @@ import {
   Terminal,
   RefreshCw,
   Square,
+  FileText,
+  Layers,
+  Cpu,
+  Code2,
+  ShieldCheck,
+  Bug,
+  FileCode,
+  Eye,
+  FolderOpen,
 } from 'lucide-react'
 import { useFactoryStore } from '../store/useFactoryStore'
-import type { RunState } from '../types'
+import { ArtifactViewerModal } from '../components/artifacts/ArtifactViewerModal'
+import type { RunState, ArtifactType } from '../types'
 
 export const RunsView: React.FC = () => {
   const runs = useFactoryStore((state) => state.runs)
@@ -23,6 +33,12 @@ export const RunsView: React.FC = () => {
   const cancelCurrentRun = useFactoryStore((state) => state.cancelCurrentRun)
   const approveCurrentRun = useFactoryStore((state) => state.approveCurrentRun)
   const subscribeToRunStream = useFactoryStore((state) => state.subscribeToRunStream)
+  const artifactsByRun = useFactoryStore((state) => state.artifactsByRun)
+  const selectedArtifact = useFactoryStore((state) => state.selectedArtifact)
+  const isLoadingArtifact = useFactoryStore((state) => state.isLoadingArtifact)
+  const loadRunArtifacts = useFactoryStore((state) => state.loadRunArtifacts)
+  const selectArtifact = useFactoryStore((state) => state.selectArtifact)
+  const clearSelectedArtifact = useFactoryStore((state) => state.clearSelectedArtifact)
 
   const [selectedRun, setSelectedRun] = useState<RunState | null>(activeRun || runs[0] || null)
   const [feedback, setFeedback] = useState('')
@@ -37,6 +53,12 @@ export const RunsView: React.FC = () => {
       setSelectedRun(activeRun)
     }
   }, [activeRun])
+
+  useEffect(() => {
+    if (selectedRun?.run_id) {
+      loadRunArtifacts(selectedRun.run_id)
+    }
+  }, [selectedRun?.run_id, loadRunArtifacts])
 
   const handleSelectRun = (run: RunState) => {
     setSelectedRun(run)
@@ -101,6 +123,27 @@ export const RunsView: React.FC = () => {
         )
     }
   }
+
+  const getArtifactIcon = (type: ArtifactType) => {
+    switch (type) {
+      case 'specification':
+        return <FileText className="h-4 w-4 text-sky-400" />
+      case 'architecture':
+        return <Layers className="h-4 w-4 text-indigo-400" />
+      case 'tech_plan':
+        return <Cpu className="h-4 w-4 text-emerald-400" />
+      case 'code_diff':
+        return <Code2 className="h-4 w-4 text-amber-400" />
+      case 'test_report':
+        return <Bug className="h-4 w-4 text-purple-400" />
+      case 'security_report':
+        return <ShieldCheck className="h-4 w-4 text-rose-400" />
+      default:
+        return <FileCode className="h-4 w-4 text-slate-400" />
+    }
+  }
+
+  const currentArtifacts = (selectedRun?.run_id && artifactsByRun[selectedRun.run_id]) || []
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-slate-950 text-slate-100">
@@ -270,6 +313,60 @@ export const RunsView: React.FC = () => {
               </div>
             </div>
 
+            {/* SDLC Deliverables & Artifacts Section */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                  <FolderOpen className="h-4 w-4 text-sky-400" />
+                  <span>Livrables & Artefacts SDLC générés</span>
+                  {isLoadingArtifact && <Loader2 className="h-3 w-3 animate-spin text-sky-400" />}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">
+                  {currentArtifacts.length} livrable(s)
+                </span>
+              </div>
+
+              {currentArtifacts.length === 0 ? (
+                <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 text-center text-xs text-slate-500">
+                  Aucun livrable formel produit pour ce run.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {currentArtifacts.map((art) => (
+                    <div
+                      key={art.id}
+                      onClick={() => selectedRun && selectArtifact(selectedRun.run_id, art.id)}
+                      className="group cursor-pointer rounded-xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-sky-500/50 hover:bg-slate-800/60 transition flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="rounded-lg border border-slate-700 bg-slate-800 p-1.5">
+                              {getArtifactIcon(art.artifact_type)}
+                            </div>
+                            <span className="font-mono text-xs font-semibold text-slate-200 group-hover:text-sky-300 transition">
+                              {art.name || art.id}
+                            </span>
+                          </div>
+                          <span className="rounded border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300">
+                            {art.artifact_type}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono flex items-center justify-between">
+                          <span>Nœud : {art.node_id}</span>
+                          <span>{(art.size_bytes / 1024).toFixed(1)} KB</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-end text-xs text-sky-400 group-hover:underline gap-1">
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Consulter le document</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Run State Outputs */}
             {selectedRun.outputs && Object.keys(selectedRun.outputs).length > 0 && (
               <div className="space-y-2">
@@ -288,6 +385,13 @@ export const RunsView: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Artifact Viewer Modal */}
+      <ArtifactViewerModal
+        artifact={selectedArtifact}
+        isOpen={Boolean(selectedArtifact)}
+        onClose={clearSelectedArtifact}
+      />
     </div>
   )
 }

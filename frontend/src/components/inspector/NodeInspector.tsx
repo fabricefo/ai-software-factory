@@ -14,6 +14,9 @@ import {
   Settings2,
   Plus,
   Minus,
+  Eye,
+  FileCode,
+  FolderCheck,
 } from 'lucide-react'
 import { useFactoryStore } from '../../store/useFactoryStore'
 
@@ -27,6 +30,9 @@ export const NodeInspector: React.FC = () => {
   const updateWorkflowMeta = useFactoryStore((state) => state.updateWorkflowMeta)
   const agents = useFactoryStore((state) => state.agents)
   const skills = useFactoryStore((state) => state.skills)
+  const activeRun = useFactoryStore((state) => state.activeRun)
+  const artifactsByRun = useFactoryStore((state) => state.artifactsByRun)
+  const selectArtifact = useFactoryStore((state) => state.selectArtifact)
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId)
 
@@ -209,6 +215,41 @@ export const NodeInspector: React.FC = () => {
             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
           />
         </div>
+
+        {/* Live Node Artifacts (if available from active run) */}
+        {(() => {
+          const nodeArtifacts =
+            (activeRun?.run_id &&
+              artifactsByRun[activeRun.run_id]?.filter((a) => a.node_id === selectedNode.id)) ||
+            []
+          if (nodeArtifacts.length === 0) return null
+
+          return (
+            <div className="rounded-xl border border-sky-500/30 bg-sky-950/20 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                <FolderCheck className="h-4 w-4 text-sky-400" />
+                <span>Livrable(s) généré(s)</span>
+              </div>
+              <div className="space-y-1.5">
+                {nodeArtifacts.map((art) => (
+                  <button
+                    key={art.id}
+                    onClick={() => selectArtifact(art.run_id, art.id)}
+                    className="flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-left text-xs hover:border-sky-500/50 hover:bg-slate-800 transition"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <FileCode className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                      <span className="font-mono text-[11px] text-slate-200 truncate">
+                        {art.name || art.id}
+                      </span>
+                    </div>
+                    <Eye className="h-3.5 w-3.5 text-slate-400 group-hover:text-sky-300 shrink-0 ml-1" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
 
         {/* --- AGENT SPECIFIC FIELDS --- */}
         {(nodeType === 'Agent' || nodeType === 'agent' || nodeType === 'agentNode') && (

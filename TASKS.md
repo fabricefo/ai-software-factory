@@ -27,8 +27,8 @@
 - [x] **T2.4** : Gestion native des validations humaines (`interrupt()` LangGraph, validation HITL, reprise via `Command(resume=...)`) (**Fait le 2026-12-06**)
 - [x] **T2.5** : Endpoint SSE FastAPI (`/api/runs/{id}/stream`) et récepteur frontend pour streaming temps réel (**Fait le 2026-12-06**)
 - [x] **T2.6 (Backend)** : Artifact Manager (`/api/runs/{id}/artifacts`) pour persistance et consultation des livrables SDLC (**Fait le 2026-12-06**)
-- [ ] **T2.6 (Frontend)** : Visualiseur d'artefacts dans l'UI Studio (prévisualisation Markdown & JSON dans RunsView et RunModal)
-- [ ] **T2.3** : Persistance asynchrone avec PostgreSQL / pgvector et time-travel debugging
+- [x] **T2.6 (Frontend)** : Visualiseur d'artefacts dans l'UI Studio (prévisualisation Markdown & JSON dans RunsView et NodeInspector) (**Fait le 2026-12-07**)
+- [x] **T2.3** : Persistance asynchrone multi-backends (AsyncSqliteSaver, AsyncPostgresSaver, MemorySaver) et Time-Travel debugging (inspection de snapshots, fork de runs et replay avec overrides) (**Fait le 2026-12-07**)
 
 ---
 

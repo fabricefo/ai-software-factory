@@ -61,3 +61,6 @@ frontend/dist/
 
 # Runtime storage & artifacts
 artifacts/
+.storage/
+*.sqlite
+*.db

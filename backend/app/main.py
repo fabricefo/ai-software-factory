@@ -1,5 +1,6 @@
 """FastAPI Application entry point for Agentic Software Factory Studio."""
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,11 +9,20 @@ from app.api.skills import router as skills_router
 from app.api.workflows import router as workflows_router
 from app.api.runs import router as runs_router
 from app.api.artifacts import router as artifacts_router
+from app.dependencies import checkpointer_provider
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await checkpointer_provider.close()
+
 
 app = FastAPI(
     title="Agentic Software Factory Studio API",
     description="Control Plane and Runtime API for declarative multi-agent SDLC orchestration with LangGraph.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Enable CORS for local dev frontend

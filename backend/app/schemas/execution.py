@@ -60,6 +60,8 @@ class RunState(BaseModel):
     pending_approval: Optional[HumanApprovalRequest] = None
     metrics: RunMetrics = Field(default_factory=RunMetrics)
     error: Optional[str] = None
+    forked_from_run_id: Optional[str] = None
+    forked_from_checkpoint_id: Optional[str] = None
 
 
 class RunEvent(BaseModel):
@@ -68,3 +70,25 @@ class RunEvent(BaseModel):
     node_id: Optional[str] = None
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     data: Dict[str, Any] = Field(default_factory=dict)
+
+
+class CheckpointSnapshot(BaseModel):
+    checkpoint_id: str
+    checkpoint_ns: str = ""
+    thread_id: str
+    parent_checkpoint_id: Optional[str] = None
+    next_nodes: List[str] = Field(default_factory=list)
+    timestamp: Optional[str] = None
+    step: Optional[int] = None
+    source: Optional[str] = None
+    values: Dict[str, Any] = Field(default_factory=dict)
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
+class ForkRunRequest(BaseModel):
+    override_inputs: Optional[Dict[str, Any]] = None
+
+
+class ReplayRunRequest(BaseModel):
+    override_inputs: Optional[Dict[str, Any]] = None
+

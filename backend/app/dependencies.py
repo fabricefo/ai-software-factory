@@ -8,6 +8,7 @@ from app.engine.executor import NodeExecutor
 from app.engine.compiler import WorkflowCompiler
 from app.engine.runner import RunManager
 from app.engine.artifact_manager import ArtifactManager
+from app.engine.checkpointer import CheckpointerProvider
 
 # Paths relative to project root
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -17,6 +18,7 @@ WORKFLOWS_DIR = BASE_DIR / "catalogs" / "workflows"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 
 # Initialize singletons
+checkpointer_provider = CheckpointerProvider()
 skill_registry = SkillRegistry(storage_dir=SKILLS_DIR)
 agent_registry = AgentRegistry(storage_dir=AGENTS_DIR)
 workflow_registry = WorkflowRegistry(storage_dir=WORKFLOWS_DIR)
@@ -28,7 +30,12 @@ node_executor = NodeExecutor(
     artifact_manager=artifact_manager,
 )
 workflow_compiler = WorkflowCompiler(executor=node_executor)
-run_manager = RunManager(compiler=workflow_compiler)
+run_manager = RunManager(compiler=workflow_compiler, checkpointer_provider=checkpointer_provider)
+
+
+def get_checkpointer_provider() -> CheckpointerProvider:
+    return checkpointer_provider
+
 
 
 def get_skill_registry() -> SkillRegistry:

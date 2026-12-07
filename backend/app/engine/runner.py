@@ -3,8 +3,7 @@
 import asyncio
 from datetime import datetime, timezone
 import uuid
-from typing import Any, AsyncGenerator, Dict, Optional
-from langgraph.checkpoint.memory import MemorySaver
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 from app.schemas.workflow import WorkflowDefinition
 from app.schemas.execution import (
@@ -14,19 +13,30 @@ from app.schemas.execution import (
     NodeExecutionStatus,
     NodeExecutionRecord,
     HumanApprovalRequest,
+    CheckpointSnapshot,
 )
 from app.schemas.common import NodeType
 from app.engine.compiler import WorkflowCompiler
 from app.engine.state import FactoryGraphState
+from app.engine.checkpointer import CheckpointerProvider
 
 
 class RunManager:
-    def __init__(self, compiler: WorkflowCompiler):
+    def __init__(
+        self,
+        compiler: WorkflowCompiler,
+        checkpointer_provider: Optional[CheckpointerProvider] = None,
+    ):
         self.compiler = compiler
+        self.checkpointer_provider = checkpointer_provider or CheckpointerProvider()
+        self._checkpointer: Any = None
         self._runs: Dict[str, RunState] = {}
-        self._checkpointers: Dict[str, MemorySaver] = {}
         self._event_queues: Dict[str, asyncio.Queue] = {}
         self._compiled_graphs: Dict[str, Any] = {}
+
+    async def get_checkpointer(self) -> Any:
+        """Returns the shared checkpointer instance (SQLite, Postgres, or Memory)."""
+        return await self.checkpointer_provider.get_saver()
 
     def get_run(self, run_id: str) -> Optional[RunState]:
         return self._runs.get(run_id)
@@ -39,7 +49,11 @@ class RunManager:
         )
 
     async def create_run(
-        self, workflow: WorkflowDefinition, initial_variables: Optional[Dict[str, Any]] = None
+        self,
+        workflow: WorkflowDefinition,
+        initial_variables: Optional[Dict[str, Any]] = None,
+        forked_from_run_id: Optional[str] = None,
+        forked_from_checkpoint_id: Optional[str] = None,
     ) -> RunState:
         """Initialize an execution run with a frozen snapshot of the workflow."""
         run_id = f"run_{uuid.uuid4().hex[:10]}"
@@ -52,28 +66,30 @@ class RunManager:
         # Freeze workflow snapshot
         frozen_snapshot = workflow.model_copy(deep=True)
 
-        checkpointer = MemorySaver()
-        self._checkpointers[run_id] = checkpointer
+        checkpointer = await self.get_checkpointer()
         
         # Compile graph for this run
         compiled_graph = self.compiler.compile(frozen_snapshot, checkpointer=checkpointer)
         self._compiled_graphs[run_id] = compiled_graph
 
         node_records = {
-            n.id: NodeExecutionRecord(node_id=n.id) for n in workflow.nodes
+            node.id: NodeExecutionRecord(node_id=node.id)
+            for node in frozen_snapshot.nodes
+            if node.type != NodeType.START and node.type != NodeType.END
         }
 
         run_state = RunState(
             run_id=run_id,
-            workflow_id=workflow.id,
+            workflow_id=frozen_snapshot.id,
             workflow_snapshot=frozen_snapshot,
             status=RunStatus.PENDING,
-            state_data={"variables": vars_merged},
             node_records=node_records,
+            forked_from_run_id=forked_from_run_id,
+            forked_from_checkpoint_id=forked_from_checkpoint_id,
+            state_data=dict(vars_merged),
         )
         self._runs[run_id] = run_state
         self._event_queues[run_id] = asyncio.Queue()
-
         return run_state
 
     async def start_run(self, run_id: str) -> None:
@@ -345,3 +361,188 @@ class RunManager:
                 continue
             except asyncio.CancelledError:
                 break
+
+    async def get_checkpoints(self, run_id: str) -> list[CheckpointSnapshot]:
+        """Fetch all state snapshots/checkpoints for a run."""
+        run_state = self.get_run(run_id)
+        if not run_state:
+            raise ValueError(f"Run '{run_id}' not found")
+
+        compiled_graph = self._compiled_graphs.get(run_id)
+        if not compiled_graph:
+            cp = await self.get_checkpointer()
+            compiled_graph = self.compiler.compile(run_state.workflow_snapshot, checkpointer=cp)
+            self._compiled_graphs[run_id] = compiled_graph
+
+        config = {"configurable": {"thread_id": run_id}}
+        snapshots: list[CheckpointSnapshot] = []
+        try:
+            async for s in compiled_graph.aget_state_history(config):
+                cid = s.config.get("configurable", {}).get("checkpoint_id", "")
+                c_ns = s.config.get("configurable", {}).get("checkpoint_ns", "")
+                parent_cid = None
+                if s.parent_config:
+                    parent_cid = s.parent_config.get("configurable", {}).get("checkpoint_id")
+
+                meta = s.metadata or {}
+                step = meta.get("step")
+                source = meta.get("source")
+                ts = meta.get("timestamp") or (s.created_at if hasattr(s, "created_at") else None)
+
+                snapshots.append(
+                    CheckpointSnapshot(
+                        checkpoint_id=cid,
+                        checkpoint_ns=c_ns,
+                        thread_id=run_id,
+                        parent_checkpoint_id=parent_cid,
+                        next_nodes=list(s.next or ()),
+                        timestamp=str(ts) if ts else None,
+                        step=step,
+                        source=source,
+                        values=dict(s.values or {}),
+                        metadata=meta,
+                    )
+                )
+        except Exception as e:
+            print(f"[RunManager] Failed to get checkpoints for {run_id}: {e}")
+            raise
+        return snapshots
+
+    async def get_checkpoint(self, run_id: str, checkpoint_id: str) -> Optional[CheckpointSnapshot]:
+        """Retrieve a specific checkpoint by ID."""
+        checkpoints = await self.get_checkpoints(run_id)
+        for cp in checkpoints:
+            if cp.checkpoint_id == checkpoint_id:
+                return cp
+        return None
+
+    async def fork_run_from_checkpoint(
+        self,
+        run_id: str,
+        checkpoint_id: str,
+        override_inputs: Optional[Dict[str, Any]] = None,
+    ) -> RunState:
+        """Fork a new run execution thread branching from an existing checkpoint."""
+        target_cp = await self.get_checkpoint(run_id, checkpoint_id)
+        if not target_cp:
+            raise ValueError(f"Checkpoint '{checkpoint_id}' not found in run '{run_id}'")
+
+        parent_run = self.get_run(run_id)
+        if not parent_run:
+            raise ValueError(f"Run '{run_id}' not found")
+
+        initial_vars = dict(target_cp.values)
+        if override_inputs:
+            initial_vars.update(override_inputs)
+
+        new_run = await self.create_run(
+            workflow=parent_run.workflow_snapshot,
+            initial_variables=initial_vars,
+            forked_from_run_id=run_id,
+            forked_from_checkpoint_id=checkpoint_id,
+        )
+        return new_run
+
+    async def replay_from_checkpoint(
+        self,
+        run_id: str,
+        checkpoint_id: str,
+        override_inputs: Optional[Dict[str, Any]] = None,
+    ) -> RunState:
+        """Time-travel replay: resumes execution from a historical checkpoint with optional state overrides."""
+        run_state = self.get_run(run_id)
+        if not run_state:
+            raise ValueError(f"Run '{run_id}' not found")
+
+        if run_state.status == RunStatus.RUNNING:
+            raise ValueError(f"Run '{run_id}' is currently running")
+
+        compiled_graph = self._compiled_graphs.get(run_id)
+        if not compiled_graph:
+            cp = await self.get_checkpointer()
+            compiled_graph = self.compiler.compile(run_state.workflow_snapshot, checkpointer=cp)
+            self._compiled_graphs[run_id] = compiled_graph
+
+        config = {"configurable": {"thread_id": run_id}}
+        target_snapshot = None
+        async for s in compiled_graph.aget_state_history(config):
+            if s.config.get("configurable", {}).get("checkpoint_id") == checkpoint_id:
+                target_snapshot = s
+                break
+
+        if not target_snapshot:
+            raise ValueError(f"Checkpoint '{checkpoint_id}' not found for run '{run_id}'")
+
+        replay_config = dict(target_snapshot.config)
+        if override_inputs:
+            replay_config = await compiled_graph.aupdate_state(replay_config, override_inputs)
+            run_state.state_data.update(override_inputs)
+
+        run_state.status = RunStatus.RUNNING
+        run_state.error = None
+        run_state.started_at = datetime.now(timezone.utc).isoformat()
+        run_state.completed_at = None
+        await self._emit_event(
+            run_id,
+            "run_status",
+            {"status": RunStatus.RUNNING.value, "replay_from_checkpoint": checkpoint_id},
+        )
+
+        asyncio.create_task(self._execute_replay_loop(run_id, replay_config))
+        return run_state
+
+    async def _execute_replay_loop(self, run_id: str, replay_config: Dict[str, Any]) -> None:
+        run_state = self.get_run(run_id)
+        if not run_state:
+            return
+
+        compiled_graph = self._compiled_graphs.get(run_id)
+        if not compiled_graph:
+            run_state.status = RunStatus.FAILED
+            run_state.error = "Compiled graph not found for run"
+            return
+
+        try:
+            async for chunk in compiled_graph.astream(None, config=replay_config):
+                if "__interrupt__" in chunk:
+                    await self._handle_interrupt(run_id, run_state, chunk["__interrupt__"])
+                    return
+
+                for node_name, output in chunk.items():
+                    run_state.current_node_id = node_name
+                    if node_name in run_state.node_records:
+                        rec = run_state.node_records[node_name]
+                        rec.status = NodeExecutionStatus.SUCCESS
+                        rec.completed_at = datetime.now(timezone.utc).isoformat()
+                        rec.outputs = output
+
+                    await self._emit_event(
+                        run_id,
+                        "node_finish",
+                        {"node_id": node_name, "status": "success", "output": output},
+                    )
+
+                    if isinstance(output, dict):
+                        run_state.state_data.update(output)
+                        if "tokens_consumed" in output:
+                            run_state.metrics.total_tokens = output["tokens_consumed"]
+
+            run_state.status = RunStatus.COMPLETED
+            run_state.completed_at = datetime.now(timezone.utc).isoformat()
+            await self._emit_event(run_id, "run_status", {"status": RunStatus.COMPLETED.value})
+
+        except Exception as e:
+            from langgraph.errors import GraphInterrupt
+            if isinstance(e, GraphInterrupt):
+                interrupt_val: Any = e.args[0] if e.args else {}
+                await self._handle_interrupt(run_id, run_state, interrupt_val)
+                return
+
+            print(f"[RunManager] Replay error in run {run_id}: {e}")
+            run_state.status = RunStatus.FAILED
+            run_state.error = str(e)
+            run_state.completed_at = datetime.now(timezone.utc).isoformat()
+            await self._emit_event(
+                run_id, "run_status", {"status": RunStatus.FAILED.value, "error": str(e)}
+            )
+

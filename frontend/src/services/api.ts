@@ -3,6 +3,8 @@ import type {
   AgentDefinition,
   SkillDefinition,
   RunState,
+  ArtifactMetadata,
+  Artifact,
 } from '../types'
 
 const BASE_URL = '/api'
@@ -165,6 +167,21 @@ export const api = {
       body: JSON.stringify({ decision, feedback }),
     })
     if (!res.ok) throw new Error('Failed to submit approval')
+    return res.json()
+  },
+
+  // Artifacts
+  async listArtifacts(runId: string): Promise<ArtifactMetadata[]> {
+    const res = await fetch(`${BASE_URL}/runs/${encodeURIComponent(runId)}/artifacts`)
+    if (!res.ok) throw new Error(`Failed to fetch artifacts for run ${runId}`)
+    return res.json()
+  },
+
+  async getArtifact(runId: string, artifactId: string): Promise<Artifact> {
+    const res = await fetch(
+      `${BASE_URL}/runs/${encodeURIComponent(runId)}/artifacts/${encodeURIComponent(artifactId)}`
+    )
+    if (!res.ok) throw new Error(`Failed to fetch artifact ${artifactId}`)
     return res.json()
   },
 }
